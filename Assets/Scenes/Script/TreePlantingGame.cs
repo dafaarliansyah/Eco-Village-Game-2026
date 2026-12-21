@@ -27,6 +27,7 @@ public class TreePlantingGame : MonoBehaviour
     int wateredCount, matureCount;
     string instruction;
     int count;
+    bool restoring;
 
     void Start()
     {
@@ -55,6 +56,7 @@ public class TreePlantingGame : MonoBehaviour
         if (!mission) return;
         save = mission.GetComponent<VillageSave>();
         if (!save || save.State == null) return;
+        restoring = true;
         foreach (int i in save.State.holes)
         {
             if (i < 0 || i >= plants.Length) continue;
@@ -72,6 +74,7 @@ public class TreePlantingGame : MonoBehaviour
             Mature();
         }
         if (wateredCount > 0) UpdateWaterStatus();
+        restoring = false;
     }
 
     public void OpenInfo() => infoPanel.SetActive(true);
@@ -94,6 +97,7 @@ public class TreePlantingGame : MonoBehaviour
             plant.gameObject.SetActive(true);
             SetStage(plant, stages[0]);
             count++;
+            if (!restoring) VillageAudio.Play(VillageAudio.Cue.Plant);
             if (!replay && save && save.State != null)
             {
                 int i = System.Array.IndexOf(plants, plant);
@@ -143,6 +147,7 @@ public class TreePlantingGame : MonoBehaviour
                 save.Save();
             }
             UpdateWaterStatus();
+            VillageAudio.Play(VillageAudio.Cue.Water);
             StartCoroutine(Grow(plant));
             return;
         }
@@ -192,6 +197,7 @@ public class TreePlantingGame : MonoBehaviour
             yield return new WaitForSeconds(.1f);
         }
         yield return new WaitForSeconds(.35f);
+        VillageAudio.Play(VillageAudio.Cue.Grow);
         for (int i = 1; i < stages.Length; i++)
         {
             SetStage(plant, stages[i]);
@@ -214,6 +220,7 @@ public class TreePlantingGame : MonoBehaviour
         complete = true;
         header.SetActive(false);
         finishPanel.SetActive(true);
+        if (!restoring) VictoryLeaves.Celebrate(finishPanel);
     }
 
     IEnumerator Drop(Vector2 basePoint)

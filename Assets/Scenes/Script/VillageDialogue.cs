@@ -97,6 +97,12 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
     void PrepareVoice(Voice voice, string character, float frequency, float overtone, float decay, float texture)
     {
         if (voice.click) return;
+        voice.click = MakeClick(character, frequency, overtone, decay, texture);
+        generated.Add(voice.click);
+    }
+
+    internal static AudioClip MakeClick(string character, float frequency, float overtone, float decay, float texture)
+    {
         // Short, damped key tap with a soft attack to avoid a digital pop.
         const int rate = 24000;
         var samples = new float[rate * 20 / 1000];
@@ -112,8 +118,7 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         }
         var clip = AudioClip.Create("Ketik - " + character, samples.Length, 1, rate, false);
         clip.SetData(samples, 0);
-        voice.click = clip;
-        generated.Add(clip);
+        return clip;
     }
 
     void OnDisable()
@@ -150,16 +155,35 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         return trees.NearFarmer ? farmer : null;
     }
 
+    public event System.Action<string, string> MissionNotice;
+
+    public void BeginAdventure()
+    {
+        if (Talking || started) return;
+        partner = null;
+        Say("Sam: Perjalanan untuk memulihkan Desa Rimbun pun dimulai.",
+            () => MissionNotice?.Invoke("Petualangan dimulai", Objective));
+    }
+
+    void StartMission(int number, System.Action accept)
+    {
+        accept();
+        string task = number == 1 && bag.WasteCount < Inventory.RequiredWaste
+            ? $"Kumpulkan {Inventory.RequiredWaste} sampah di desa" : Objective;
+        MissionNotice?.Invoke($"Misi {number} dimulai!", task);
+    }
+
     public void Talk(SpriteRenderer npc)
     {
         if (Talking || !npc) return;
         partner = npc;
-        if (finished) Say("Terima kasih, Sam! Mari kita jaga Desa Rimbun bersama.");
+        if (finished && npc == elder) Say(farewell, ShowEnding);
+        else if (finished) Say("Terima kasih, Sam! Mari kita jaga Desa Rimbun bersama.");
         else if (npc == elder)
         {
-            if (thanked) Say(farewell, () => finished = true);
+            if (thanked) Say(farewell, ShowEnding);
             else if (reported || trees.SortingCompleted) Say(Objective + ", Sam. Kakek menunggu kabar darimu.");
-            else if (!started) Say(introduction, () => started = true);
+            else if (!started) Say(introduction, () => StartMission(1, () => started = true));
             else if (bag.WasteCount < Inventory.RequiredWaste)
                 Say($"Kamu sudah mengumpulkan {bag.WasteCount} sampah. Cari {Inventory.RequiredWaste - bag.WasteCount} lagi, ya, Sam!");
             else Say(reportWaste, () => reported = true);
@@ -168,14 +192,20 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         {
             if (trees.SortingCompleted) Say("Terima kasih sudah memilah sampah, Sam! " + Objective + ".");
             else if (!reported) Say("Halo, Nak! " + Objective + " dulu, ya.");
-            else if (!briefed) Say(sorting, () => briefed = true);
+            else if (!briefed) Say(sorting, () => StartMission(2, () => briefed = true));
             else Say("Lima tong ada di barat laut warung. Tekan E di dekat tong untuk memilah sampah.");
         }
         else if (!trees.SortingCompleted) Say("Sebelum menanam, bantu bersihkan desa dulu, ya. " + Objective + ".");
-        else if (!trees.Received) Say(planting, trees.GiveSeeds);
+        else if (!trees.Received) Say(planting, () => StartMission(3, trees.GiveSeeds));
         else if (!trees.Completed) Say("Bawa tiga bibit itu ke kebun berpagar di sebelah kiri. Jangan lupa menyiramnya!");
         else if (!thanked) Say(reportTrees, () => thanked = true);
         else Say("Kakek Petualang menunggu kabar darimu di alun-alun.");
+    }
+
+    void ShowEnding()
+    {
+        finished = true;
+        GetComponent<VillageEnding>().Begin();
     }
 
     void Say(string text, System.Action after = null)
@@ -225,13 +255,13 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         int first = count == 1 ? 0 : visible;
         visible = Mathf.Min(count, fullLine.Length);
         if (skip) typingAudio.Stop();
-        else if (typingVolume > 0f)
+        else if (typingVolume > 0f && GameSettings.TypingLevel > 0f)
         {
             // At low frame rates play only one tap for the newly visible letters.
             for (int i = first; i < visible; i++)
             {
                 if (!char.IsLetterOrDigit(fullLine[i])) continue;
-                typingAudio.volume = typingVolume;
+                typingAudio.volume = typingVolume * GameSettings.TypingLevel;
                 typingAudio.pitch = .94f + (fullLine[i] % 7) * .02f;
                 typingAudio.Play();
                 break;
@@ -255,7 +285,7 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         data.briefed = briefed;
         data.thanked = thanked;
         data.finished = finished;
-        data.partner = !Talking ? 0 : partner == elder ? 1 : partner == shopkeeper ? 2 : 3;
+        data.partner = !Talking ? 0 : !partner ? 4 : partner == elder ? 1 : partner == shopkeeper ? 2 : 3;
         data.line = index;
     }
 
@@ -267,6 +297,7 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         thanked = data.thanked;
         finished = data.finished;
         if (data.partner == 0) return;
+        if (data.partner == 4) { BeginAdventure(); return; }
         Talk(data.partner == 1 ? elder : data.partner == 2 ? shopkeeper : farmer);
         if (!Talking) return;
         index = Mathf.Clamp(data.line, 0, lines.Length - 1);

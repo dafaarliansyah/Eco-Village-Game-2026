@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 public class TreeMission : MonoBehaviour
 {
@@ -7,7 +8,34 @@ public class TreeMission : MonoBehaviour
     public Sprite seedIcon;
     public GameObject grownTrees;
     public bool SortingCompleted { get; private set; }
-    public void UnlockAfterSorting() => SortingCompleted = true;
+    [Header("Pemulihan Desa Rimbun")]
+    public Tilemap ground, trees, shrubs, meadow;
+    public GameObject riverWaste, bloom;
+    public ItemPickup[] villageWaste;
+
+    void Awake() => ApplyEnvironment();
+
+    public void UnlockAfterSorting()
+    {
+        SortingCompleted = true;
+        ApplyEnvironment();
+    }
+
+    void ApplyEnvironment()
+    {
+        if (grownTrees) grownTrees.SetActive(Completed);
+        if (riverWaste) riverWaste.SetActive(!SortingCompleted);
+        if (bloom) bloom.SetActive(Completed);
+        if (meadow) meadow.gameObject.SetActive(SortingCompleted);
+        var tint = Completed ? new Color32(255, 255, 255, 255) : SortingCompleted
+            ? new Color32(255, 232, 193, 255) : new Color32(234, 189, 155, 255);
+        if (ground) ground.color = tint;
+        if (trees) trees.color = tint;
+        if (shrubs) shrubs.color = tint;
+        if (Completed && villageWaste != null)
+            foreach (var pickup in villageWaste)
+                if (pickup) pickup.gameObject.SetActive(false);
+    }
     public bool Received { get; private set; }
     public bool Completed { get; private set; }
     public bool NearFarmer => Vector2.Distance(transform.position, farmer.position) < 2.8f;
@@ -27,7 +55,7 @@ public class TreeMission : MonoBehaviour
         SortingCompleted = sorted;
         Received = received;
         Completed = completed;
-        grownTrees.SetActive(completed);
+        ApplyEnvironment();
     }
 
     public void GiveSeeds()
@@ -45,6 +73,6 @@ public class TreeMission : MonoBehaviour
     public void Finish()
     {
         Completed = true;
-        grownTrees.SetActive(true);
+        ApplyEnvironment();
     }
 }

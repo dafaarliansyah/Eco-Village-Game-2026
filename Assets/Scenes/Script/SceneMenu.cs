@@ -12,6 +12,7 @@ public class SceneMenu : MonoBehaviour
     [SerializeField] private GameObject menuButton;
     [SerializeField] private GameObject closeMenuButton;
     [SerializeField] private GameObject closeSettingsButton;
+    [SerializeField] private Font menuFont;
 
     static readonly Color Ink = new Color32(39, 31, 25, 255);
     static readonly Color Gold = new Color32(255, 197, 91, 255);
@@ -41,7 +42,9 @@ public class SceneMenu : MonoBehaviour
         Place(node, y, width, size + 22);
         var label = node.GetComponent<Text>();
         label.text = value;
-        label.fontStyle = FontStyle.Bold;
+        label.fontStyle = node.name == "Label" ? FontStyle.Bold : FontStyle.Normal;
+        label.resizeTextForBestFit = true;
+        label.resizeTextMaxSize = size;
         label.fontSize = size;
         label.alignment = TextAnchor.MiddleCenter;
         label.color = color;
@@ -65,7 +68,7 @@ public class SceneMenu : MonoBehaviour
         shadow.effectDistance = new Vector2(0, -6);
     }
 
-    private static void StylePanel(Transform overlay, Transform card, float height = 500)
+    private static void StylePanel(Transform overlay, Transform card, float height = 560)
     {
         var rect = (RectTransform)overlay;
         rect.anchorMin = Vector2.zero;
@@ -76,9 +79,7 @@ public class SceneMenu : MonoBehaviour
         shade.color = new Color32(10, 20, 18, 155);
         shade.raycastTarget = true;
         Place(card, 0, 600, height);
-        card.GetComponent<Image>().color = Ink;
-        Layer(card, "Gold border", Gold, 586, height - 14).transform.SetAsFirstSibling();
-        Layer(card, "Pine background", Pine, 574, height - 26).transform.SetSiblingIndex(1);
+        card.GetComponent<Image>().color = Color.white;
         var line = Layer(card, "Divider", Gold, 450, 4);
         line.rectTransform.anchoredPosition = new Vector2(0, height / 2 - 147);
     }
@@ -92,13 +93,14 @@ public class SceneMenu : MonoBehaviour
 
         var overlay = menuPanel.transform;
         var card = Layer(overlay, "Pause Card", Ink, 600, 500).transform;
+        card.GetComponent<Image>().sprite = settingsPanel.transform.Find("Settings Card").GetComponent<Image>().sprite;
         while (overlay.childCount > 1)
             overlay.GetChild(0).SetParent(card, false);
         StylePanel(overlay, card);
-        Caption(card.Find("Menu Title"), "JEDA", 164, 50, Cream, 530);
-        StyleButton(closeMenuButton.transform, "Lanjutkan", 38);
-        StyleButton(card.Find("Settings Button"), "Pengaturan", -68);
-        StyleButton(card.Find("Exit Button"), "Ke Menu Utama", -174);
+        Caption(card.Find("Menu Title"), "JEDA", 190, 40, Cream, 530);
+        StyleButton(closeMenuButton.transform, "Lanjutkan", 56);
+        StyleButton(card.Find("Settings Button"), "Pengaturan", -54);
+        StyleButton(card.Find("Exit Button"), "Ke Menu Utama", -164);
 
         SetupSettings(settingsPanel, volumeSlider, closeSettingsButton);
     }
@@ -106,20 +108,23 @@ public class SceneMenu : MonoBehaviour
     public static void SetupSettings(GameObject panel, Slider volume, GameObject back)
     {
         var card = panel.transform.Find("Settings Card");
-        StylePanel(panel.transform, card, 620);
-        Caption(card.Find("Settings Title"), "PENGATURAN", 222, 44, Cream, 540);
-        var label = Caption(card.Find("Volume Label"), "", 112, 34, Cream, 480);
-        Place(volume.transform, 50, 450, 56);
+        StylePanel(panel.transform, card, 960);
+        Caption(card.Find("Settings Title"), "PENGATURAN", 390, 32, Cream, 510);
+        var label = Caption(card.Find("Volume Label"), "", 290, 40, Cream, 510);
+        Place(volume.transform, 236, 450, 48);
         volume.transform.Find("Background").GetComponent<Image>().color = Ink;
         volume.fillRect.GetComponent<Image>().color = Gold;
         volume.handleRect.GetComponent<Image>().color = Cream;
-        StyleButton(back.transform, "Kembali", -212, Gold);
+        StyleButton(back.transform, "Kembali", -364);
         GameSettings.Bind(volume, label);
     }
 
     private void Awake()
     {
         StyleMenu();
+        if (menuFont)
+            foreach (var group in new[] { menuPanel, settingsPanel, menuButton })
+                foreach (var label in group.GetComponentsInChildren<Text>(true)) label.font = menuFont;
         menuPanel.SetActive(false);
         settingsPanel.SetActive(false);
         Time.timeScale = 1f;

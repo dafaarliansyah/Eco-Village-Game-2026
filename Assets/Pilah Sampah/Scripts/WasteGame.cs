@@ -53,7 +53,7 @@ public class WasteGame : MonoBehaviour
 
         }
 #endif
-        if (!inventory || inventory.WasteCount < Inventory.RequiredWaste)
+        if (!inventory || inventory.WasteCount < inventory.SortingMinimum)
         {
             ReturnToVillage();
             return;
@@ -126,6 +126,7 @@ public class WasteGame : MonoBehaviour
         // Memeriksa apakah kategori sampah sesuai dengan tempat sampah.
         if (item.category != bin.category)
         {
+            VillageAudio.Play(VillageAudio.Cue.Wrong);
             feedback.text = $"Belum tepat! {item.itemName} bukan sampah {bin.category}. Coba lagi!"; // Menampilkan pesan kesalahan.
 
             return; // Menghentikan proses jika kategori tidak sesuai.
@@ -154,7 +155,11 @@ public class WasteGame : MonoBehaviour
         if (cursor < total && done == cursor)
             Invoke(nameof(FillTable), 0.1f);
         if (done == total)
-            finishPanel.SetActive(true); // Menampilkan panel penyelesaian.
+        {
+            finishPanel.SetActive(true);
+            VictoryLeaves.Celebrate(finishPanel);
+        }
+        else VillageAudio.Play(VillageAudio.Cue.Right);
     }
 
 

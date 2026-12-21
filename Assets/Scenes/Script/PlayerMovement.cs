@@ -111,8 +111,23 @@ public class PlayerMovement : MonoBehaviour
         return pixels / 16f;
     }
 
+    Vector2 previousFoot;
+    float walked;
     private void FixedUpdate()
     {
+        float distance = Vector2.Distance(previousFoot, rb.position);
+        previousFoot = rb.position;
+        if (isJumping || pickingUp || Talking || moveInput.sqrMagnitude < .01f || distance > .5f)
+            walked = 0;
+        else
+        {
+            walked += distance;
+            if (walked >= 1.25f)
+            {
+                walked -= 1.25f;
+                VillageAudio.Play(VillageAudio.Cue.Step);
+            }
+        }
         rb.velocity = pickingUp ? Vector2.zero : moveInput * moveSpeed;
     }
 
@@ -172,7 +187,7 @@ public class PlayerMovement : MonoBehaviour
         }
         if (sortingPrompt && NearSortingStation)
         {
-            if (inventory.WasteCount < Inventory.RequiredWaste || (Dialogue && !Dialogue.CanSort)) return;
+            if (inventory.WasteCount < inventory.SortingMinimum || (Dialogue && !Dialogue.CanSort)) return;
             sortingPrompt = false;
             moveInput = Vector2.zero;
             rb.velocity = Vector2.zero;

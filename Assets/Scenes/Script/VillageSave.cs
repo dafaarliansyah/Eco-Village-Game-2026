@@ -45,8 +45,25 @@ public sealed class VillageSave : MonoBehaviour
     float nextSave;
     string lastJson;
     bool ready;
-    static string FileName => Path.Combine(Application.persistentDataPath,
-        Application.isEditor ? "village-editor.json" : "village.json");
+    static bool newGame;
+    static string FileName;
+    public static bool HasFiles => File.Exists(FileName) || File.Exists(FileName + ".bak");
+    public static bool CanContinue => LoadProgress() != null;
+    static Data LoadProgress() => Read(FileName) ?? Read(FileName + ".bak");
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetRequest()
+    {
+        newGame = false;
+        FileName = Path.Combine(Application.persistentDataPath,
+            Application.isEditor ? "village-editor.json" : "village.json");
+    }
+
+    public static void StartNewGame()
+    {
+        newGame = true;
+        UnityEngine.SceneManagement.SceneManager.LoadScene("Scene1");
+    }
 
     void Start()
     {
@@ -57,18 +74,22 @@ public sealed class VillageSave : MonoBehaviour
         trees = GetComponent<TreeMission>();
         dialogue = GetComponent<VillageDialogue>();
         pickups = FindObjectsOfType<ItemPickup>(true);
-        State = Read(FileName) ?? Read(FileName + ".bak");
+        bool restart = newGame;
+        newGame = false;
+        State = restart ? null : LoadProgress();
         if (State == null)
         {
-            if (File.Exists(FileName) || File.Exists(FileName + ".bak"))
+            if (!restart && HasFiles)
             {
                 Debug.LogError("Save desa tidak dapat dibaca. File lama dipertahankan.");
                 return;
             }
             State = new Data { version = 1 };
+            dialogue.BeginAdventure();
         }
         else Restore();
         ready = true;
+        if (restart) Save();
         if (!string.IsNullOrEmpty(State.round)) SortingStation.Enter(gameObject.scene, State.round);
     }
 
@@ -91,7 +112,6 @@ public sealed class VillageSave : MonoBehaviour
     {
         transform.position = State.position;
         GetComponent<Rigidbody2D>().position = State.position;
-        trees.RestoreProgress(State.sorted, State.received, State.completed);
         foreach (var item in State.items)
         {
             var source = Array.Find(pickups, p => p.ItemId == item.id);
@@ -109,6 +129,8 @@ public sealed class VillageSave : MonoBehaviour
             if (!record.visible) bag.HideCollectedWaste(p);
             else p.gameObject.SetActive(true);
         }
+        // Apply the final cleanup after restoring individual pickup visibility, including older saves.
+        trees.RestoreProgress(State.sorted, State.received, State.completed);
         dialogue.Resume(State);
     }
 

@@ -31,6 +31,7 @@ public class ItemPickup : MonoBehaviour
             return false;
         }
 
+        VillageAudio.Play(VillageAudio.Cue.Pick);
         if (isWaste)
         {
             inventory.HideCollectedWaste(this);

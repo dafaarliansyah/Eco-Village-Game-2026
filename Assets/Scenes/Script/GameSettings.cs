@@ -4,11 +4,18 @@ using UnityEngine.UI;
 public static class GameSettings
 {
     private static Image shade;
+    private const string TypingKey = "DialogueTypingVolume";
+    public static float TypingLevel { get; private set; } = 1f;
+    public static float MusicLevel { get; private set; }
+    public static float EffectsLevel { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void ApplySavedSettings()
     {
         AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetFloat("Volume", 1f));
+        TypingLevel = Mathf.Clamp01(PlayerPrefs.GetFloat(TypingKey, 1f));
+        MusicLevel = Mathf.Clamp01(PlayerPrefs.GetFloat("MusicVolume", .6f));
+        EffectsLevel = Mathf.Clamp01(PlayerPrefs.GetFloat("EffectsVolume", .8f));
         ApplyBrightness(PlayerPrefs.GetFloat("Brightness", 1f));
     }
 
@@ -44,8 +51,51 @@ public static class GameSettings
         brightness.SetValueWithoutNotify(Mathf.Clamp(PlayerPrefs.GetFloat("Brightness", 1f), .35f, 1f));
         var brightnessLabel = Object.Instantiate(volumeLabel, volumeLabel.transform.parent, false);
         brightnessLabel.name = "Brightness Label";
-        ((RectTransform)brightness.transform).anchoredPosition -= Vector2.up * 140;
-        brightnessLabel.rectTransform.anchoredPosition -= Vector2.up * 140;
+        ((RectTransform)brightness.transform).anchoredPosition -= Vector2.up * 496;
+        brightnessLabel.rectTransform.anchoredPosition -= Vector2.up * 496;
+        var typing = Object.Instantiate(volume, volume.transform.parent, false);
+        typing.name = "Typing Slider";
+        typing.onValueChanged = new Slider.SliderEvent();
+        typing.minValue = 0f;
+        typing.maxValue = 1f;
+        typing.SetValueWithoutNotify(TypingLevel);
+        var preview = typing.gameObject.AddComponent<TypingPreview>();
+        var typingLabel = Object.Instantiate(volumeLabel, volumeLabel.transform.parent, false);
+        typingLabel.name = "Typing Label";
+        ((RectTransform)typing.transform).anchoredPosition -= Vector2.up * 372;
+        typingLabel.rectTransform.anchoredPosition -= Vector2.up * 372;
+        void Channel(string key, string caption, int row, float initial, System.Action<float> apply)
+        {
+            var control = Object.Instantiate(volume, volume.transform.parent, false);
+            control.name = key;
+            control.onValueChanged = new Slider.SliderEvent();
+            control.SetValueWithoutNotify(initial);
+            var label = Object.Instantiate(volumeLabel, volumeLabel.transform.parent, false);
+            label.name = key + " Label";
+            ((RectTransform)control.transform).anchoredPosition -= Vector2.up * (124 * row);
+            label.rectTransform.anchoredPosition -= Vector2.up * (124 * row);
+            var sound = row == 2 ? control.gameObject.AddComponent<MenuAudioPreview>() : null;
+            void Show(float value) => label.text = $"{caption}    {Mathf.RoundToInt(value * 100)}%";
+            Show(initial);
+            control.onValueChanged.AddListener(value =>
+            {
+                apply(value);
+                PlayerPrefs.SetFloat(key, value);
+                Show(value);
+                if (sound) sound.Play(value);
+            });
+        }
+        Channel("MusicVolume", "Musik", 1, MusicLevel, v => MusicLevel = v);
+        Channel("EffectsVolume", "Efek Suara", 2, EffectsLevel, v => EffectsLevel = v);
+        void UpdateTyping(float value) => typingLabel.text = $"Suara Ketik Dialog    {Mathf.RoundToInt(value * 100)}%";
+        UpdateTyping(TypingLevel);
+        typing.onValueChanged.AddListener(value =>
+        {
+            TypingLevel = value;
+            PlayerPrefs.SetFloat(TypingKey, value);
+            UpdateTyping(value);
+            preview.Preview(value);
+        });
         volume.SetValueWithoutNotify(AudioListener.volume);
 
         void UpdateVolume(float value) => volumeLabel.text = $"Suara Game    {Mathf.RoundToInt(value * 100)}%";

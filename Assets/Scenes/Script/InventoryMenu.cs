@@ -14,6 +14,9 @@ public class InventoryMenu : MonoBehaviour
     readonly Image[] slots = new Image[Capacity];
     Inventory inventory;
     PlayerMovement player;
+    VillageDialogue narrator;
+    CanvasGroup notice;
+    Coroutine noticeAnimation;
     Camera worldCamera;
     RectTransform panel, prompt, root;
     RectTransform sortingPrompt;
@@ -31,8 +34,10 @@ public class InventoryMenu : MonoBehaviour
     void Awake()
     {
         root = (RectTransform)transform;
-        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        font = Resources.Load<Font>("Fonts/VT323/VT323");
         player = FindObjectOfType<PlayerMovement>();
+        if (player && player.TryGetComponent(out narrator))
+            narrator.MissionNotice += ShowMission;
         inventory = player ? player.GetComponent<Inventory>() : FindObjectOfType<Inventory>();
         worldCamera = Camera.main;
 
@@ -82,6 +87,36 @@ public class InventoryMenu : MonoBehaviour
         plantingPrompt.gameObject.SetActive(false);
     }
 
+    void ShowMission(string title, string task)
+    {
+        if (noticeAnimation != null) StopCoroutine(noticeAnimation);
+        var card = Box(root, "Mission Notice", 0, 0, 680, 140, Ink);
+        card.gameObject.SetActive(true);
+        card.sprite = woodPanel;
+        card.rectTransform.anchorMin = card.rectTransform.anchorMax = new Vector2(.5f, 1);
+        if (!notice) notice = card.gameObject.AddComponent<CanvasGroup>();
+        notice.blocksRaycasts = false;
+        var heading = Label(card.transform, title, 0, 25, 620, 52, 32, Gold);
+        heading.font = Resources.Load<Font>("Fonts/PressStart2P/PressStart2P");
+        heading.resizeTextMaxSize = 26;
+        var detail = Place(card.transform, "Objective", 0, -25, 620, 56);
+        Label(detail, task, 0, 0, 612, 54, 34, Cream);
+        noticeAnimation = StartCoroutine(AnimateNotice(notice));
+    }
+
+    System.Collections.IEnumerator AnimateNotice(CanvasGroup group)
+    {
+        for (float t = 0; group && t < 3.4f && !player.Talking; t += Time.deltaTime)
+        {
+            float fade = Mathf.SmoothStep(0, 1, Mathf.Min(t / .28f, (3.4f - t) / .35f));
+            group.alpha = fade;
+            ((RectTransform)group.transform).anchoredPosition = new Vector2(0, -222 - 58 * fade);
+            yield return null;
+        }
+        if (group) group.gameObject.SetActive(false);
+        noticeAnimation = null;
+    }
+
     RawImage outline;
     Material outlineMaterial;
     SpriteRenderer highlighted;
@@ -129,6 +164,7 @@ public class InventoryMenu : MonoBehaviour
 
     void OnDestroy()
     {
+        if (narrator) narrator.MissionNotice -= ShowMission;
         if (outlineMaterial) Destroy(outlineMaterial);
     }
 
@@ -194,7 +230,7 @@ public class InventoryMenu : MonoBehaviour
             shownObjective = objective;
             shownCount = inventory.WasteCount;
             bool allowed = !dialogue || dialogue.CanSort;
-            bool ready = shownCount >= Inventory.RequiredWaste && allowed;
+            bool ready = shownCount >= inventory.SortingMinimum && allowed;
             ((RectTransform)wasteCounter.transform.parent).sizeDelta = new Vector2(610, 76);
             wasteCounter.rectTransform.sizeDelta = new Vector2(590, 64);
             wasteCounter.text = player && player.Trees && player.Trees.SortingCompleted
@@ -202,7 +238,8 @@ public class InventoryMenu : MonoBehaviour
                 : $"{objective}   |   {Mathf.Min(shownCount, Inventory.RequiredWaste)}/{Inventory.RequiredWaste}";
             wasteCounter.color = ready ? Gold : Cream;
             sortingKeyObject.SetActive(ready);
-            sortingLabel.text = !allowed ? objective : ready ? "Pilah Sampah" : $"Kurang {Inventory.RequiredWaste - shownCount} sampah";
+            sortingLabel.text = !allowed ? objective : ready ? "Pilah Sampah" :
+                player && player.Trees && player.Trees.Completed ? "Desa sudah bersih" : $"Kurang {Inventory.RequiredWaste - shownCount} sampah";
             sortingLabel.rectTransform.anchoredPosition = new Vector2(ready ? 32 : 0, 0);
             sortingLabel.rectTransform.sizeDelta = new Vector2(ready ? 254 : 316, 60);
         }
@@ -245,6 +282,8 @@ public class InventoryMenu : MonoBehaviour
 
     void OnDisable()
     {
+        if (notice) notice.gameObject.SetActive(false);
+        noticeAnimation = null;
         if (outline) outline.enabled = false;
         if (player) player.SetPickupPrompt(null);
         if (prompt) prompt.gameObject.SetActive(false);
@@ -344,7 +383,8 @@ public class InventoryMenu : MonoBehaviour
         var rect = Place(parent, "Label", x, y, w, h);
         var label = rect.GetComponent<Text>() ?? rect.gameObject.AddComponent<Text>();
         label.font = font;
-        label.fontStyle = FontStyle.Bold;
+        label.fontStyle = FontStyle.Normal;
+        size = Mathf.RoundToInt(size * 1.25f);
         label.fontSize = size;
         label.resizeTextForBestFit = true;
         label.resizeTextMinSize = 14;
