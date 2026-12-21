@@ -1,0 +1,293 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class InventoryMenu : MonoBehaviour
+{
+    static readonly Color Ink = new Color32(39, 31, 25, 255);
+    static readonly Color Pine = new Color32(28, 65, 55, 255);
+    static readonly Color Gold = new Color32(255, 197, 91, 255);
+    static readonly Color Cream = new Color32(255, 241, 199, 255);
+    const int Capacity = 5;
+    readonly List<string> ids = new();
+    readonly Image[] slots = new Image[Capacity];
+    Inventory inventory;
+    PlayerMovement player;
+    Camera worldCamera;
+    RectTransform panel, prompt, root;
+    Text caption, toggleLabel;
+    Button previous, next;
+    Font font;
+    int page, version = -1;
+
+    void Awake()
+    {
+        root = (RectTransform)transform;
+        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        player = FindObjectOfType<PlayerMovement>();
+        inventory = player ? player.GetComponent<Inventory>() : FindObjectOfType<Inventory>();
+        worldCamera = Camera.main;
+
+        var toggle = Box(root, "INVENTORY", 0, 56, 268, 76, Ink);
+        var face = Box(toggle.transform, "Face", 0, 3, 256, 58, Gold);
+        toggleLabel = Label(face.transform, "INVENTORY", 0, 0, 250, 54, 32, Ink);
+        Click(toggle, TogglePanel);
+
+        panel = Box(root, "Inventory Panel", 0, 209, 756, 206, Ink).rectTransform;
+        Box(panel, "Trim", 0, 0, 744, 194, Gold);
+        Box(panel, "Lining", 0, 0, 734, 184, Pine);
+        caption = Label(panel, "", 0, 58, 680, 48, 32, Cream);
+        previous = Arrow(-323, "<", -1);
+        next = Arrow(323, ">", 1);
+        for (int i = 0; i < Capacity; i++)
+        {
+            int index = i;
+            slots[i] = Box(panel, "Slot " + (i + 1), (i - 2) * 116, -25, 106, 106, Cream);
+            Click(slots[i], () =>
+            {
+                int slot = page * Capacity + index;
+                if (slot >= ids.Count) return;
+                inventory.ToggleHeldItem(ids[slot]);
+                RefreshContents();
+            });
+        }
+        panel.gameObject.SetActive(false);
+
+        prompt = Box(root, "Interact", 0, 0, 212, 76, Ink).rectTransform;
+        prompt.anchorMin = prompt.anchorMax = root.pivot;
+        var key = Box(prompt, "Key", -66, 0, 54, 52, Gold);
+        Label(key.transform, "E", 0, 0, 54, 52, 34, Ink);
+        Label(prompt, "Ambil", 31, 0, 130, 60, 34, Cream);
+        prompt.gameObject.SetActive(false);
+    }
+
+    RawImage outline;
+    Material outlineMaterial;
+    SpriteRenderer highlighted;
+
+    void UpdateHighlight(Collider2D target, Camera uiCamera)
+    {
+        var item = target ? target.GetComponentInParent<ItemPickup>() : null;
+        highlighted = item ? item.GetComponentInChildren<SpriteRenderer>() : null;
+        if (!highlighted || !highlighted.enabled || !highlighted.sprite)
+        {
+            if (outline) outline.enabled = false;
+            return;
+        }
+
+        if (!outline)
+        {
+            outlineMaterial = new Material(Resources.Load<Shader>("PickupOutline"));
+            outline = new GameObject("Pickup Highlight", typeof(RawImage)).GetComponent<RawImage>();
+            outline.transform.SetParent(root, false);
+            outline.transform.SetAsFirstSibling();
+            outline.rectTransform.anchorMin = outline.rectTransform.anchorMax = root.pivot;
+            outline.raycastTarget = false;
+            outline.material = outlineMaterial;
+            outline.color = new Color32(255, 251, 20, 255);
+        }
+
+        var bounds = highlighted.bounds;
+        Vector2 min, max;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, worldCamera.WorldToScreenPoint(bounds.min), uiCamera, out min);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, worldCamera.WorldToScreenPoint(bounds.max), uiCamera, out max);
+        Vector2 size = max - min;
+        if (size.x <= 0 || size.y <= 0) { outline.enabled = false; return; }
+        float border = Mathf.Max(9f, 4f / outline.canvas.scaleFactor);
+        var sprite = highlighted.sprite;
+        var uv = UnityEngine.Sprites.DataUtility.GetOuterUV(sprite);
+        if (highlighted.flipX) (uv.x, uv.z) = (uv.z, uv.x);
+        if (highlighted.flipY) (uv.y, uv.w) = (uv.w, uv.y);
+        outline.texture = sprite.texture;
+        outlineMaterial.SetVector("_SpriteUV", uv);
+        outlineMaterial.SetVector("_Padding", new Vector4(border / size.x, border / size.y, 0, 0));
+        outline.rectTransform.anchoredPosition = (min + max) * .5f;
+        outline.rectTransform.sizeDelta = size + Vector2.one * (2 * border);
+        outline.enabled = true;
+    }
+
+    void OnDestroy()
+    {
+        if (outlineMaterial) Destroy(outlineMaterial);
+    }
+
+    Vector2 CanvasPoint(Vector3 world, Camera uiCamera)
+    {
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root,
+            worldCamera.WorldToScreenPoint(world), uiCamera, out var point);
+        return point;
+    }
+
+    Vector2 PromptPosition(Collider2D target, Camera uiCamera)
+    {
+        var body = player.GetComponent<SpriteRenderer>().bounds;
+        var visual = target.GetComponentInParent<ItemPickup>().GetComponentInChildren<SpriteRenderer>();
+        var item = visual ? visual.bounds : target.bounds;
+        var half = prompt.rect.size * .5f;
+        var gap = half + Vector2.one * 20f;
+        var bodyMin = CanvasPoint(body.min, uiCamera) - gap;
+        var bodyMax = CanvasPoint(body.max, uiCamera) + gap;
+        var center = CanvasPoint(item.center, uiCamera);
+        var direction = (center - CanvasPoint(body.center, uiCamera)).normalized;
+        var itemMin = CanvasPoint(item.min, uiCamera) - gap;
+        var itemMax = CanvasPoint(item.max, uiCamera) + gap;
+        var area = root.rect;
+        var min = area.min + half + Vector2.one * 10f;
+        var max = area.max - half - Vector2.one * 10f;
+        var hud = panel.gameObject.activeSelf ? panel : (RectTransform)root.Find("INVENTORY");
+        var best = center;
+        float bestScore = float.PositiveInfinity;
+        // Prefer the closest free side of the item, outside the player and HUD.
+        foreach (var side in promptSides)
+        {
+            var point = center;
+            if (side.x < 0) point.x = Mathf.Min(itemMin.x, bodyMin.x);
+            if (side.x > 0) point.x = Mathf.Max(itemMax.x, bodyMax.x);
+            if (side.y < 0) point.y = Mathf.Min(itemMin.y, bodyMin.y);
+            if (side.y > 0) point.y = Mathf.Max(itemMax.y, bodyMax.y);
+            point.x = Mathf.Clamp(point.x, min.x, max.x);
+            point.y = Mathf.Clamp(point.y, min.y, max.y);
+            float score = (point - center).sqrMagnitude - Vector2.Dot(direction, side) * gap.sqrMagnitude;
+            if (point.x > bodyMin.x && point.x < bodyMax.x &&
+                point.y > bodyMin.y && point.y < bodyMax.y) score += 1e9f;
+            if (point.x > itemMin.x && point.x < itemMax.x &&
+                point.y > itemMin.y && point.y < itemMax.y) score += 1e7f;
+            if (Mathf.Abs(point.x) < hud.rect.width * .5f + gap.x &&
+                point.y < area.yMin + hud.anchoredPosition.y + hud.rect.height * .5f + gap.y)
+                score += 1e8f;
+            if (score >= bestScore) continue;
+            bestScore = score;
+            best = point;
+        }
+        return best;
+    }
+
+    static readonly Vector2[] promptSides = { Vector2.up, Vector2.down, Vector2.left, Vector2.right };
+
+    void LateUpdate()
+    {
+        if (panel.gameObject.activeSelf && inventory && version != inventory.Version)
+            RefreshContents();
+
+        var target = player ? player.FindPickup() : null;
+        bool visible = target && worldCamera && Time.timeScale > 0;
+        var canvas = GetComponent<Canvas>();
+        var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        if (visible)
+        {
+            var screen = worldCamera.WorldToScreenPoint(target.bounds.center);
+            visible = screen.z > 0 && screen.x >= 0 && screen.x <= Screen.width &&
+                      screen.y >= 0 && screen.y <= Screen.height;
+            prompt.anchoredPosition = PromptPosition(target, camera);
+        }
+        if (prompt.gameObject.activeSelf != visible) prompt.gameObject.SetActive(visible);
+        var activeTarget = visible ? target : null;
+        UpdateHighlight(activeTarget, camera);
+        if (player) player.SetPickupPrompt(activeTarget);
+    }
+
+    void OnDisable()
+    {
+        if (outline) outline.enabled = false;
+        if (player) player.SetPickupPrompt(null);
+        if (prompt) prompt.gameObject.SetActive(false);
+    }
+
+    void TogglePanel()
+    {
+        bool open = !panel.gameObject.activeSelf;
+        panel.gameObject.SetActive(open);
+        toggleLabel.text = open ? "TUTUP" : "INVENTORY";
+        if (open) RefreshContents();
+    }
+
+    void RefreshContents()
+    {
+        ids.Clear();
+        if (inventory)
+        {
+            version = inventory.Version;
+            ids.AddRange(inventory.GetItems().Keys);
+        }
+        previous.gameObject.SetActive(page > 0);
+        next.gameObject.SetActive((page + 1) * Capacity < ids.Count);
+        string selected = inventory ? inventory.HeldItem : null;
+        caption.text = ids.Count == 0 ? "Inventory kosong" : selected == null ?
+            "Pilih item untuk dipegang" : "Dipegang: " + selected + "  x" + inventory.GetItemCount(selected);
+        for (int i = 0; i < Capacity; i++)
+        {
+            var slot = slots[i];
+            int index = page * Capacity + i;
+            bool filled = index < ids.Count;
+            slot.GetComponent<Button>().interactable = filled;
+            string id = filled ? ids[index] : null;
+            slot.color = !filled ? new Color32(62, 95, 77, 255) : id == selected ? Gold : Cream;
+            var icon = Box(slot.transform, "Icon", 0, 5, 78, 78, Color.white);
+            icon.sprite = filled ? inventory.GetItemSprite(id) : null;
+            icon.preserveAspect = true;
+            icon.enabled = icon.sprite != null;
+            Label(slot.transform, filled && !icon.enabled ? id : "", 0, 8, 96, 48, 26, Ink);
+            var badge = Box(slot.transform, "Count", 21, -33, 58, 34, Ink);
+            badge.gameObject.SetActive(filled);
+            if (filled) Label(badge.transform, inventory.GetItemCount(id).ToString(), 0, 0, 56, 34, 26, Cream);
+        }
+    }
+
+    Button Arrow(float x, string symbol, int delta)
+    {
+        var arrow = Box(panel, symbol, x, -25, 56, 96, Ink);
+        Label(arrow.transform, symbol, 0, 0, 56, 90, 42, Gold);
+        return Click(arrow, () => { page += delta; RefreshContents(); });
+    }
+
+    static Button Click(Image image, UnityEngine.Events.UnityAction callback)
+    {
+        image.raycastTarget = true;
+        var button = image.GetComponent<Button>() ?? image.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        button.onClick.AddListener(callback);
+        return button;
+    }
+
+    RectTransform Place(Transform parent, string name, float x, float y, float w, float h)
+    {
+        var rect = parent.Find(name) as RectTransform;
+        if (!rect)
+        {
+            rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            rect.SetParent(parent, false);
+        }
+        rect.localScale = Vector3.one;
+        rect.pivot = new Vector2(.5f, .5f);
+        rect.anchorMin = rect.anchorMax = parent == root ? new Vector2(.5f, 0) : rect.pivot;
+        rect.sizeDelta = new Vector2(w, h);
+        rect.anchoredPosition = new Vector2(x, y);
+        return rect;
+    }
+
+    Image Box(Transform parent, string name, float x, float y, float w, float h, Color color)
+    {
+        var rect = Place(parent, name, x, y, w, h);
+        var image = rect.GetComponent<Image>() ?? rect.gameObject.AddComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    Text Label(Transform parent, string value, float x, float y, float w, float h, int size, Color color)
+    {
+        var rect = Place(parent, "Label", x, y, w, h);
+        var label = rect.GetComponent<Text>() ?? rect.gameObject.AddComponent<Text>();
+        label.font = font;
+        label.fontStyle = FontStyle.Bold;
+        label.fontSize = size;
+        label.resizeTextForBestFit = true;
+        label.resizeTextMinSize = 14;
+        label.resizeTextMaxSize = size;
+        label.alignment = TextAnchor.MiddleCenter;
+        label.color = color;
+        label.text = value;
+        label.raycastTarget = false;
+        return label;
+    }
+}

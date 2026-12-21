@@ -43,7 +43,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -108,7 +108,259 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
-    sprites: []
+    sprites:
+    - serializedVersion: 2
+      name: button ui_0
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 2246
+        width: 868
+        height: 248
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e68f4c80833cb2748a7a8a5f787766f9
+      internalID: -1715033119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: button ui_1
+      rect:
+        serializedVersion: 2
+        x: 891
+        y: 2231
+        width: 858
+        height: 268
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 23f258c082770f545bf8e6019580e357
+      internalID: 1154427546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: button ui_2
+      rect:
+        serializedVersion: 2
+        x: 73
+        y: 1776
+        width: 751
+        height: 250
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 36cf75018f1885947bd9892f2acbded7
+      internalID: 1215321814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: button ui_3
+      rect:
+        serializedVersion: 2
+        x: 945
+        y: 1768
+        width: 752
+        height: 267
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 56c15dbf1188982469edae4e71869edd
+      internalID: -600835015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: button ui_4
+      rect:
+        serializedVersion: 2
+        x: 73
+        y: 1307
+        width: 753
+        height: 259
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3a4934c6db4bf674ab58e88a0c30e7ed
+      internalID: -1252170456
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: button ui_5
+      rect:
+        serializedVersion: 2
+        x: 945
+        y: 1301
+        width: 752
+        height: 265
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 89210196cd8446d488a681c2439f766d
+      internalID: -706761000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: button ui_7
+      rect:
+        serializedVersion: 2
+        x: 946
+        y: 833
+        width: 296
+        height: 264
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9e08bb3a152f6534582d0a4b145232d5
+      internalID: -587696068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: button ui_8
+      rect:
+        serializedVersion: 2
+        x: 1400
+        y: 832
+        width: 299
+        height: 265
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3f76e6d07604b5149b0033e3b8999385
+      internalID: -550128194
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: button ui_10
+      rect:
+        serializedVersion: 2
+        x: 946
+        y: 364
+        width: 296
+        height: 263
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 486e5682545df49428075633338993e4
+      internalID: 1855811968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: button ui_11
+      rect:
+        serializedVersion: 2
+        x: 1400
+        y: 364
+        width: 299
+        height: 263
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6748469b30e049a4788992a09801f899
+      internalID: 408198351
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: button ui_13
+      rect:
+        serializedVersion: 2
+        x: 946
+        y: 24
+        width: 296
+        height: 264
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ed71515ced8b7ab4db40a14d43ba48a9
+      internalID: -1449740555
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: button ui_14
+      rect:
+        serializedVersion: 2
+        x: 1400
+        y: 23
+        width: 299
+        height: 265
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d260a5333affe2549969386a7b9afc6e
+      internalID: 2078435976
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     physicsShape: []
     bones: []
@@ -119,7 +371,24 @@ TextureImporter:
     edges: []
     weights: []
     secondaryTextures: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      button ui_0: -1715033119
+      button ui_1: 1154427546
+      button ui_10: 1855811968
+      button ui_11: 408198351
+      button ui_12: -1913669125
+      button ui_13: -1449740555
+      button ui_14: 2078435976
+      button ui_15: -1897340895
+      button ui_16: 758590167
+      button ui_2: 1215321814
+      button ui_3: -600835015
+      button ui_4: -1252170456
+      button ui_5: -706761000
+      button ui_6: 685269294
+      button ui_7: -587696068
+      button ui_8: -550128194
+      button ui_9: 4245620
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

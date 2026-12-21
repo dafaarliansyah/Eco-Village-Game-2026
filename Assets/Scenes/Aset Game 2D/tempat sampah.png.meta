@@ -48,7 +48,7 @@ TextureImporter:
   spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 250
+  spritePixelsToUnits: 150
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -69,7 +69,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 3
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 4096
+    maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 0
@@ -100,12 +100,12 @@ TextureImporter:
       name: tempat sampah_0
       rect:
         serializedVersion: 2
-        x: 498
-        y: 109
-        width: 365
-        height: 566
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
+        x: 84
+        y: 0
+        width: 395
+        height: 724
+      alignment: 0
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -121,12 +121,12 @@ TextureImporter:
       name: tempat sampah_1
       rect:
         serializedVersion: 2
-        x: 1696
-        y: 89
-        width: 390
-        height: 616
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
+        x: 478
+        y: 0
+        width: 401
+        height: 724
+      alignment: 0
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -142,12 +142,12 @@ TextureImporter:
       name: tempat sampah_2
       rect:
         serializedVersion: 2
-        x: 1312
-        y: 24
-        width: 369
-        height: 580
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
+        x: 880
+        y: 0
+        width: 423
+        height: 724
+      alignment: 0
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -163,12 +163,12 @@ TextureImporter:
       name: tempat sampah_3
       rect:
         serializedVersion: 2
-        x: 854
-        y: 15
-        width: 403
-        height: 684
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
+        x: 1295
+        y: 0
+        width: 402
+        height: 724
+      alignment: 0
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -184,12 +184,12 @@ TextureImporter:
       name: tempat sampah_4
       rect:
         serializedVersion: 2
-        x: 15
+        x: 1696
         y: 0
-        width: 454
-        height: 715
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
+        width: 415
+        height: 724
+      alignment: 0
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []

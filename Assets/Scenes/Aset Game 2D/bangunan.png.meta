@@ -48,7 +48,7 @@ TextureImporter:
   spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 210
+  spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -69,7 +69,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 3
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 4096
+    maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 0
@@ -100,12 +100,12 @@ TextureImporter:
       name: bangunan_0
       rect:
         serializedVersion: 2
-        x: 33
-        y: 0
-        width: 669
-        height: 724
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
+        x: 63
+        y: 326
+        width: 626
+        height: 330
+      alignment: 0
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -121,12 +121,12 @@ TextureImporter:
       name: bangunan_1
       rect:
         serializedVersion: 2
-        x: 702
-        y: 0
-        width: 691
-        height: 724
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
+        x: 706
+        y: 352
+        width: 671
+        height: 316
+      alignment: 0
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -142,18 +142,18 @@ TextureImporter:
       name: bangunan_2
       rect:
         serializedVersion: 2
-        x: 1422
-        y: 0
-        width: 306
-        height: 724
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
-      border: {x: 1, y: 0, z: 0, w: 0}
+        x: 1418
+        y: 323
+        width: 294
+        height: 259
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 9f9ad39d2102bc840934b1aa0bfb452f
+      spriteID: 7613f9973842019439b7d6b8bff2fde9
       internalID: 4720458437294196751
       vertices: []
       indices: 
@@ -163,19 +163,103 @@ TextureImporter:
       name: bangunan_3
       rect:
         serializedVersion: 2
-        x: 1803
-        y: 0
-        width: 308
-        height: 724
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
+        x: 1806
+        y: 355
+        width: 300
+        height: 369
+      alignment: 0
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 9c2cd3da663708345adf7f3a422fade4
+      spriteID: f3fb033d4e4b77d40adbd0a18e2d713d
       internalID: -3525215180296195644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bangunan_4
+      rect:
+        serializedVersion: 2
+        x: 63
+        y: 31
+        width: 626
+        height: 310
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ed797e325d8fbe74e90c4ab7deb2db3f
+      internalID: 6055452663121683079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bangunan_5
+      rect:
+        serializedVersion: 2
+        x: 706
+        y: 29
+        width: 671
+        height: 333
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2550db9a8c650d241bec6cd1b7cb05f3
+      internalID: 239947822195138566
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bangunan_6
+      rect:
+        serializedVersion: 2
+        x: 1418
+        y: 43
+        width: 294
+        height: 289
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b37effb3e5c1d3d40b1c5e4b15725c65
+      internalID: 1861290140798132271
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bangunan_7
+      rect:
+        serializedVersion: 2
+        x: 1806
+        y: 73
+        width: 300
+        height: 290
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 80d60002cb603ea48ae23216ca7fd4cf
+      internalID: 8440334855527354970
       vertices: []
       indices: 
       edges: []
