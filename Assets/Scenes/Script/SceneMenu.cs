@@ -14,7 +14,6 @@ public class SceneMenu : MonoBehaviour
     [SerializeField] private GameObject closeSettingsButton;
 
     static readonly Color Ink = new Color32(39, 31, 25, 255);
-    static readonly Color Pine = new Color32(28, 65, 55, 255);
     static readonly Color Gold = new Color32(255, 197, 91, 255);
     static readonly Color Cream = new Color32(255, 241, 199, 255);
     private Text volumeLabel;
@@ -51,42 +50,43 @@ public class SceneMenu : MonoBehaviour
         return label;
     }
 
-    private static void StyleButton(Transform node, string title, float y, Color color, float width = 450)
+    private static void StyleButton(Transform node, string title, float y, float width = 450)
     {
         Place(node, y, width, 84);
-        node.GetComponent<Image>().color = color;
+        node.GetComponent<Image>().color = Color.white;
         var button = node.GetComponent<Button>();
         var colors = ColorBlock.defaultColorBlock;
         colors.highlightedColor = new Color(1.18f, 1.18f, 1.18f);
         colors.pressedColor = new Color(.78f, .78f, .78f);
         button.colors = colors;
         button.transition = Selectable.Transition.ColorTint;
-        Caption(node.Find("Label"), title, 0, 34, Ink, width - 12);
+        Caption(node.Find("Label"), title, 0, 34, Cream, width - 12);
         var shadow = node.gameObject.AddComponent<Shadow>();
         shadow.effectColor = Ink;
         shadow.effectDistance = new Vector2(0, -6);
     }
 
-    private static void StylePanel(Transform overlay, Transform card)
+    private void StylePanel(Transform overlay, Transform card)
     {
         var rect = (RectTransform)overlay;
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
         var shade = overlay.GetComponent<Image>();
+        shade.sprite = null;
         shade.color = new Color32(10, 20, 18, 155);
         shade.raycastTarget = true;
         Place(card, 0, 600, 500);
-        card.GetComponent<Image>().color = Ink;
-        Layer(card, "Gold border", Gold, 586, 486).transform.SetAsFirstSibling();
-        Layer(card, "Pine background", Pine, 574, 474).transform.SetSiblingIndex(1);
+        var panel = card.GetComponent<Image>();
+        panel.sprite = settingsPanel.transform.Find("Settings Card").GetComponent<Image>().sprite;
+        panel.color = Color.white;
         var line = Layer(card, "Divider", Gold, 450, 4);
         line.rectTransform.anchoredPosition = new Vector2(0, 103);
     }
 
     private void StyleMenu()
     {
-        StyleButton(menuButton.transform, "MENU", 0, Gold, 176);
+        StyleButton(menuButton.transform, "MENU", 0, 176);
         var trigger = (RectTransform)menuButton.transform;
         trigger.anchorMin = trigger.anchorMax = trigger.pivot = new Vector2(0, 1);
         trigger.anchoredPosition = new Vector2(28, -28);
@@ -97,9 +97,9 @@ public class SceneMenu : MonoBehaviour
             overlay.GetChild(0).SetParent(card, false);
         StylePanel(overlay, card);
         Caption(card.Find("Menu Title"), "JEDA", 164, 50, Cream, 530);
-        StyleButton(closeMenuButton.transform, "Lanjutkan", 38, Gold);
-        StyleButton(card.Find("Settings Button"), "Pengaturan", -68, Cream);
-        StyleButton(card.Find("Exit Button"), "Ke Menu Utama", -174, Cream);
+        StyleButton(closeMenuButton.transform, "Lanjutkan", 38);
+        StyleButton(card.Find("Settings Button"), "Pengaturan", -68);
+        StyleButton(card.Find("Exit Button"), "Ke Menu Utama", -174);
 
         var settings = settingsPanel.transform.Find("Settings Card");
         StylePanel(settingsPanel.transform, settings);
@@ -109,7 +109,7 @@ public class SceneMenu : MonoBehaviour
         volumeSlider.transform.Find("Background").GetComponent<Image>().color = Ink;
         volumeSlider.fillRect.GetComponent<Image>().color = Gold;
         volumeSlider.handleRect.GetComponent<Image>().color = Cream;
-        StyleButton(closeSettingsButton.transform, "Kembali", -164, Gold);
+        StyleButton(closeSettingsButton.transform, "Kembali", -164);
     }
 
     private void ShowVolume(float value)
@@ -155,6 +155,7 @@ public class SceneMenu : MonoBehaviour
 
     public void ToggleMenu()
     {
+        if (FindObjectOfType<VillageDialogue>()?.Talking == true) return;
         bool shouldOpen = !menuPanel.activeSelf;
         menuButton.SetActive(!shouldOpen);
         if (shouldOpen) menuPanel.transform.SetAsLastSibling();

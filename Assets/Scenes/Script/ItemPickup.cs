@@ -2,9 +2,12 @@ using UnityEngine;
 
 public class ItemPickup : MonoBehaviour
 {
+    public string ItemId => itemId;
     [SerializeField] private string itemId = "Item";
     [SerializeField, Min(1)] private int amount = 1;
     [SerializeField] private bool destroyOnPickup = true;
+    [SerializeField] private bool isWaste;
+    [SerializeField] private WasteCategory category;
 
     private void Awake()
     {
@@ -18,13 +21,21 @@ public class ItemPickup : MonoBehaviour
 
     public bool TryPickup(Inventory inventory)
     {
+        if (!isActiveAndEnabled) return false;
         Sprite sprite = GetComponentInChildren<SpriteRenderer>()?.sprite;
-        if (inventory == null || !inventory.AddItem(itemId, amount, sprite))
+        if (!inventory) return false;
+        bool added = isWaste ? inventory.AddWaste(itemId, amount, sprite, category)
+                             : inventory.AddItem(itemId, amount, sprite);
+        if (!added)
         {
             return false;
         }
 
-        if (destroyOnPickup)
+        if (isWaste)
+        {
+            inventory.HideCollectedWaste(this);
+        }
+        else if (destroyOnPickup)
         {
             Destroy(gameObject);
         }

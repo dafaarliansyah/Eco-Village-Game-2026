@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 public class InventoryMenu : MonoBehaviour
 {
+    public Sprite woodButton, woodPanel, woodBar;
     static readonly Color Ink = new Color32(39, 31, 25, 255);
     static readonly Color Pine = new Color32(28, 65, 55, 255);
     static readonly Color Gold = new Color32(255, 197, 91, 255);
@@ -15,6 +16,13 @@ public class InventoryMenu : MonoBehaviour
     PlayerMovement player;
     Camera worldCamera;
     RectTransform panel, prompt, root;
+    RectTransform sortingPrompt;
+    Text wasteCounter, sortingLabel;
+    Text plantingLabel;
+    RectTransform plantingPrompt;
+    GameObject sortingKeyObject;
+    int shownCount = -1;
+    string shownObjective;
     Text caption, toggleLabel;
     Button previous, next;
     Font font;
@@ -29,13 +37,10 @@ public class InventoryMenu : MonoBehaviour
         worldCamera = Camera.main;
 
         var toggle = Box(root, "INVENTORY", 0, 56, 268, 76, Ink);
-        var face = Box(toggle.transform, "Face", 0, 3, 256, 58, Gold);
-        toggleLabel = Label(face.transform, "INVENTORY", 0, 0, 250, 54, 32, Ink);
+        toggleLabel = Label(toggle.transform, "INVENTORY", 0, 0, 238, 52, 32, Cream);
         Click(toggle, TogglePanel);
 
         panel = Box(root, "Inventory Panel", 0, 209, 756, 206, Ink).rectTransform;
-        Box(panel, "Trim", 0, 0, 744, 194, Gold);
-        Box(panel, "Lining", 0, 0, 734, 184, Pine);
         caption = Label(panel, "", 0, 58, 680, 48, 32, Cream);
         previous = Arrow(-323, "<", -1);
         next = Arrow(323, ">", 1);
@@ -59,6 +64,22 @@ public class InventoryMenu : MonoBehaviour
         Label(key.transform, "E", 0, 0, 54, 52, 34, Ink);
         Label(prompt, "Ambil", 31, 0, 130, 60, 34, Cream);
         prompt.gameObject.SetActive(false);
+        sortingPrompt = Box(root, "Sorting Prompt", 0, 0, 336, 76, Ink).rectTransform;
+        sortingPrompt.anchorMin = sortingPrompt.anchorMax = root.pivot;
+        var sortingKey = Box(sortingPrompt, "Key", -128, 0, 54, 52, Gold);
+        Label(sortingKey.transform, "E", 0, 0, 54, 52, 34, Ink);
+        sortingKeyObject = sortingKey.gameObject;
+        sortingLabel = Label(sortingPrompt, "Pilah Sampah", 32, 0, 254, 60, 32, Cream);
+        var counter = Box(root, "Waste Counter", 0, 0, 320, 70, Pine);
+        counter.rectTransform.anchorMin = counter.rectTransform.anchorMax = counter.rectTransform.pivot = Vector2.one;
+        counter.rectTransform.anchoredPosition = new Vector2(-28, -28);
+        wasteCounter = Label(counter.transform, "", 0, 0, 300, 56, 32, Cream);
+        sortingPrompt.gameObject.SetActive(false);
+        plantingPrompt = Box(root, "Planting Prompt", 0, 0, 650, 82, Ink).rectTransform;
+        plantingPrompt.anchorMin = plantingPrompt.anchorMax = new Vector2(.5f, 1);
+        plantingPrompt.anchoredPosition = new Vector2(0, -152);
+        plantingLabel = Label(plantingPrompt, "", 0, 0, 620, 66, 32, Cream);
+        plantingPrompt.gameObject.SetActive(false);
     }
 
     RawImage outline;
@@ -166,10 +187,36 @@ public class InventoryMenu : MonoBehaviour
 
     void LateUpdate()
     {
+        var dialogue = player ? player.Dialogue : null;
+        var objective = dialogue ? dialogue.Objective : "";
+        if (inventory && (shownCount != inventory.WasteCount || shownObjective != objective))
+        {
+            shownObjective = objective;
+            shownCount = inventory.WasteCount;
+            bool allowed = !dialogue || dialogue.CanSort;
+            bool ready = shownCount >= Inventory.RequiredWaste && allowed;
+            ((RectTransform)wasteCounter.transform.parent).sizeDelta = new Vector2(610, 76);
+            wasteCounter.rectTransform.sizeDelta = new Vector2(590, 64);
+            wasteCounter.text = player && player.Trees && player.Trees.SortingCompleted
+                ? objective
+                : $"{objective}   |   {Mathf.Min(shownCount, Inventory.RequiredWaste)}/{Inventory.RequiredWaste}";
+            wasteCounter.color = ready ? Gold : Cream;
+            sortingKeyObject.SetActive(ready);
+            sortingLabel.text = !allowed ? objective : ready ? "Pilah Sampah" : $"Kurang {Inventory.RequiredWaste - shownCount} sampah";
+            sortingLabel.rectTransform.anchoredPosition = new Vector2(ready ? 32 : 0, 0);
+            sortingLabel.rectTransform.sizeDelta = new Vector2(ready ? 254 : 316, 60);
+        }
         if (panel.gameObject.activeSelf && inventory && version != inventory.Version)
             RefreshContents();
 
         var target = player ? player.FindPickup() : null;
+        var npc = dialogue && player.CanInteract && !target ? dialogue.Nearby() : null;
+        var message = !target && player && player.CanInteract && player.Trees ? player.Trees.Prompt() : null;
+        if (npc) message = "[E]  Bicara dengan " + npc.name;
+        if (player && player.Talking && panel.gameObject.activeSelf) TogglePanel();
+        if (message != null) plantingLabel.text = message;
+        if (plantingPrompt.gameObject.activeSelf != (message != null))
+            plantingPrompt.gameObject.SetActive(message != null);
         bool visible = target && worldCamera && Time.timeScale > 0;
         var canvas = GetComponent<Canvas>();
         var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
@@ -183,7 +230,17 @@ public class InventoryMenu : MonoBehaviour
         if (prompt.gameObject.activeSelf != visible) prompt.gameObject.SetActive(visible);
         var activeTarget = visible ? target : null;
         UpdateHighlight(activeTarget, camera);
-        if (player) player.SetPickupPrompt(activeTarget);
+        bool sorting = !target && !npc && player && !player.Talking && worldCamera && player.NearSortingStation;
+        if (sorting)
+        {
+            var bounds = player.GetComponent<SpriteRenderer>().bounds;
+            var point = CanvasPoint(bounds.center + Vector3.up * bounds.extents.y, camera);
+            point.x = Mathf.Clamp(point.x, root.rect.xMin + 178, root.rect.xMax - 178);
+            point.y = Mathf.Min(point.y + 64, root.rect.yMax - 48);
+            sortingPrompt.anchoredPosition = point;
+        }
+        if (sortingPrompt.gameObject.activeSelf != sorting) sortingPrompt.gameObject.SetActive(sorting);
+        if (player) player.SetPickupPrompt(activeTarget, sorting && sortingKeyObject.activeSelf);
     }
 
     void OnDisable()
@@ -191,6 +248,7 @@ public class InventoryMenu : MonoBehaviour
         if (outline) outline.enabled = false;
         if (player) player.SetPickupPrompt(null);
         if (prompt) prompt.gameObject.SetActive(false);
+        if (sortingPrompt) sortingPrompt.gameObject.SetActive(false);
     }
 
     void TogglePanel()
@@ -209,6 +267,7 @@ public class InventoryMenu : MonoBehaviour
             version = inventory.Version;
             ids.AddRange(inventory.GetItems().Keys);
         }
+        page = Mathf.Min(page, Mathf.Max(0, (ids.Count - 1) / Capacity));
         previous.gameObject.SetActive(page > 0);
         next.gameObject.SetActive((page + 1) * Capacity < ids.Count);
         string selected = inventory ? inventory.HeldItem : null;
@@ -221,7 +280,7 @@ public class InventoryMenu : MonoBehaviour
             bool filled = index < ids.Count;
             slot.GetComponent<Button>().interactable = filled;
             string id = filled ? ids[index] : null;
-            slot.color = !filled ? new Color32(62, 95, 77, 255) : id == selected ? Gold : Cream;
+            slot.color = !filled ? new Color32(145, 124, 111, 255) : id == selected ? Gold : Color.white;
             var icon = Box(slot.transform, "Icon", 0, 5, 78, 78, Color.white);
             icon.sprite = filled ? inventory.GetItemSprite(id) : null;
             icon.preserveAspect = true;
@@ -270,6 +329,12 @@ public class InventoryMenu : MonoBehaviour
         var rect = Place(parent, name, x, y, w, h);
         var image = rect.GetComponent<Image>() ?? rect.gameObject.AddComponent<Image>();
         image.color = color;
+        if (name != "Icon")
+        {
+            image.sprite = name == "Inventory Panel" ? woodPanel :
+                name == "INVENTORY" || name == "Key" || name.StartsWith("Slot ") ? woodButton : woodBar;
+            if (image.sprite) image.color = Color.white;
+        }
         image.raycastTarget = false;
         return image;
     }
@@ -286,6 +351,12 @@ public class InventoryMenu : MonoBehaviour
         label.resizeTextMaxSize = size;
         label.alignment = TextAnchor.MiddleCenter;
         label.color = color;
+        if (color != Ink)
+        {
+            var shadow = label.GetComponent<Shadow>() ?? label.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color32(48, 20, 8, 230);
+            shadow.effectDistance = new Vector2(0, -2);
+        }
         label.text = value;
         label.raycastTarget = false;
         return label;

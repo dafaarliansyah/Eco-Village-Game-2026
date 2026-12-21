@@ -9,6 +9,11 @@ using UnityEngine.SceneManagement;
 
 public class WasteGame : MonoBehaviour
 {
+#if UNITY_EDITOR
+    [Tooltip("Gunakan sampah bawaan saat PilahSampah dijalankan sendiri di Editor.")]
+    public bool testInEditor = true;
+    bool testing;
+#endif
     // Menyimpan komponen teks untuk progres dan pesan permainan.
     public Text progress, feedback;
 
@@ -16,10 +21,17 @@ public class WasteGame : MonoBehaviour
     public GameObject infoPanel, finishPanel;
 
     // Menentukan nama scene tujuan ketika tombol lanjut ditekan.
-    public string nextScene = "NextScene";
+    public string nextScene = "Scene1";
 
     // Menyimpan jumlah seluruh sampah dan sampah yang sudah dipilah.
     int total, done;
+    Inventory inventory;
+    VillageSave save;
+    WasteDrag[] slots;
+    readonly System.Collections.Generic.List<(string id, WasteCategory category, Sprite sprite)> round = new();
+    int cursor;
+    bool replay;
+    string instruction;
 
 
     // =====================================================
@@ -29,12 +41,51 @@ public class WasteGame : MonoBehaviour
     // Dijalankan ketika permainan dimulai.
     void Start()
     {
-        total = GetComponentsInChildren<WasteDrag>(true).Length; // Menghitung seluruh objek sampah.
+        inventory = FindObjectOfType<Inventory>(true);
+        slots = GetComponentsInChildren<WasteDrag>(true);
+#if UNITY_EDITOR
+        testing = testInEditor && !inventory && SceneManager.sceneCount == 1;
+        if (testing)
+        {
+            inventory = gameObject.AddComponent<Inventory>();
+            foreach (var slot in slots)
+                inventory.AddWaste(slot.itemName, 1, slot.GetComponent<Image>().sprite, slot.category);
+
+        }
+#endif
+        if (!inventory || inventory.WasteCount < Inventory.RequiredWaste)
+        {
+            ReturnToVillage();
+            return;
+        }
+        foreach (var entry in inventory.Waste)
+            for (int i = 0; i < inventory.GetItemCount(entry.Key); i++)
+                round.Add((entry.Key, entry.Value, inventory.GetItemSprite(entry.Key)));
+        total = round.Count;
+        save = inventory.GetComponent<VillageSave>();
+        if (save && save.State != null)
+        {
+            foreach (var id in save.State.sortedIds)
+            {
+                int i = round.FindIndex(done, entry => entry.id == id);
+                if (i < 0 || !inventory.SortOne(id, round[i].category)) continue;
+                var item = round[i];
+                round.RemoveAt(i);
+                round.Insert(done++, item);
+            }
+            cursor = done;
+        }
+        instruction = feedback.text;
+        progress.color = Color.white;
+        var outline = progress.GetComponent<Outline>() ?? progress.gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0.08f, 0.15f, 0.1f, 1f);
+        outline.effectDistance = new Vector2(2, -2);
+        FillTable();
 
         UpdateProgress(); // Memperbarui tampilan progres awal.
 
         infoPanel.SetActive(false); // Menyembunyikan panel informasi.
-        finishPanel.SetActive(false); // Menyembunyikan panel penyelesaian.
+        finishPanel.SetActive(done == total);
     }
 
 
@@ -43,6 +94,22 @@ public class WasteGame : MonoBehaviour
     // =====================================================
 
     // Mengatur tampilan jumlah sampah yang berhasil dipilah.
+    void FillTable()
+    {
+        foreach (var slot in slots)
+        {
+            slot.gameObject.SetActive(cursor < total);
+            if (!slot.gameObject.activeSelf) continue;
+            slot.sorted = false;
+            var data = round[cursor++];
+            slot.itemName = data.id;
+            slot.category = data.category;
+            var icon = slot.GetComponent<Image>();
+            icon.sprite = data.sprite;
+            icon.preserveAspect = true;
+        }
+    }
+
     void UpdateProgress()
     {
         progress.text = $"Sampah terpilah: {done}/{total}"; // Menampilkan progres pemilahan.
@@ -65,9 +132,15 @@ public class WasteGame : MonoBehaviour
         }
 
         // Memastikan sampah belum pernah berhasil dipilah.
-        if (item.sorted) return;
+        if (item.sorted || !item.gameObject.activeInHierarchy || (!replay && !inventory.SortOne(item.itemName, bin.category))) return;
+        item.RestorePosition();
 
         item.sorted = true; // Menandai sampah sudah berhasil dipilah.
+        if (!replay && save && save.State != null)
+        {
+            save.State.sortedIds.Add(item.itemName);
+            save.Save();
+        }
 
         item.gameObject.SetActive(false); // Menyembunyikan objek sampah yang sudah dipilah.
 
@@ -78,6 +151,8 @@ public class WasteGame : MonoBehaviour
         feedback.text = $"Benar! {item.itemName} termasuk sampah {item.category}."; // Menampilkan pesan keberhasilan.
 
         // Memeriksa apakah seluruh sampah sudah berhasil dipilah.
+        if (cursor < total && done == cursor)
+            Invoke(nameof(FillTable), 0.1f);
         if (done == total)
             finishPanel.SetActive(true); // Menampilkan panel penyelesaian.
     }
@@ -106,8 +181,49 @@ public class WasteGame : MonoBehaviour
     // =====================================================
 
     // Mengatur perpindahan ke scene berikutnya.
+    public void Replay()
+    {
+        if (total == 0 || done != total) return;
+        replay = true;
+        cursor = done = 0;
+        finishPanel.SetActive(false);
+        feedback.text = instruction;
+        FillTable();
+        UpdateProgress();
+    }
+
     public void Next()
     {
+        if (total == 0 || done != total) return;
+#if UNITY_EDITOR
+        if (testing)
+        {
+            SceneManager.sceneLoaded += ContinueTest;
+            SceneManager.LoadScene(nextScene);
+            return;
+        }
+#endif
+        if (inventory.TryGetComponent<TreeMission>(out var trees))
+            trees.UnlockAfterSorting();
+        ReturnToVillage();
+    }
+
+#if UNITY_EDITOR
+    static void ContinueTest(Scene scene, LoadSceneMode mode)
+    {
+        SceneManager.sceneLoaded -= ContinueTest;
+        var mission = FindObjectOfType<TreeMission>();
+        if (mission) mission.UnlockAfterSorting();
+    }
+#endif
+    void ReturnToVillage()
+    {
+        if (SceneManager.GetSceneByName(nextScene).isLoaded)
+        {
+            finishPanel.SetActive(false);
+            SceneManager.UnloadSceneAsync(gameObject.scene);
+            return;
+        }
         // Memeriksa apakah scene tujuan tersedia.
         if (Application.CanStreamedLevelBeLoaded(nextScene))
         {

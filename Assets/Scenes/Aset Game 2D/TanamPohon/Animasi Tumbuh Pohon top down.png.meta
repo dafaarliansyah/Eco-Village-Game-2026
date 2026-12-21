@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 7ddfcbb9c3fdd3a41a3421d21b637447
+guid: 62ea8eab63b70d44db3bf123c431b92d
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -48,7 +48,7 @@ TextureImporter:
   spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 180
+  spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -69,7 +69,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 3
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 4096
+    maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 0
@@ -93,110 +93,123 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 3
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: tanam pohon_0
+      name: Bibit Tanaman_0
       rect:
         serializedVersion: 2
-        x: 54
-        y: 0
-        width: 219
-        height: 724
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
+        x: 61
+        y: 107
+        width: 282
+        height: 229
+      alignment: 0
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 9f3d460c7b2755841977663e4f268899
-      internalID: 3261089189117690552
+      spriteID: 8b88ebef13beaff498e6d6b68b798d25
+      internalID: -404686060
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: tanam pohon_1
+      name: Bibit Tanaman_1
       rect:
         serializedVersion: 2
-        x: 311
-        y: 0
-        width: 287
-        height: 724
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
+        x: 396
+        y: 106
+        width: 256
+        height: 334
+      alignment: 0
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: b6b92da738aeeaf4ca49c208224df1de
-      internalID: -3611945911294861351
+      spriteID: 7be23e6ae435af3448e984702a0fcec6
+      internalID: 1997913891
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: tanam pohon_2
+      name: Bibit Tanaman_2
       rect:
         serializedVersion: 2
-        x: 653
-        y: 0
-        width: 329
-        height: 724
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
+        x: 725
+        y: 107
+        width: 283
+        height: 410
+      alignment: 0
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a4f0d1e2b23827e4ebb0d61f6590828f
-      internalID: 5082729204877474374
+      spriteID: c82d5d7ff4c69a5438e74c8fc7f7606b
+      internalID: -2033191208
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: tanam pohon_3
+      name: Bibit Tanaman_3
       rect:
         serializedVersion: 2
-        x: 1032
-        y: 0
-        width: 464
-        height: 724
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
+        x: 1084
+        y: 107
+        width: 411
+        height: 487
+      alignment: 0
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 8d1c19be361bf4548acad6ecd9c61ded
-      internalID: -9130650951721966649
+      spriteID: 3e6509475f077484d8139abdb4befdb0
+      internalID: -1314550832
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: tanam pohon_4
+      name: Bibit Tanaman_4
       rect:
         serializedVersion: 2
-        x: 1523
-        y: 0
-        width: 639
-        height: 724
-      alignment: 9
-      pivot: {x: 0.5, y: 0}
+        x: 1547
+        y: 81
+        width: 536
+        height: 606
+      alignment: 0
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 25c197510aa086c41a6f6d50b069fa08
-      internalID: -4418245454035213794
+      spriteID: 88377ef295d64034e886070401b7d28b
+      internalID: 525596103
       vertices: []
       indices: 
       edges: []
@@ -212,14 +225,11 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     nameFileIdTable:
-      tanam pohon_0: 3261089189117690552
-      tanam pohon_1: -3611945911294861351
-      tanam pohon_2: 5082729204877474374
-      tanam pohon_3: -9130650951721966649
-      tanam pohon_4: -4418245454035213794
-      tanam pohon_5: 5716836242770042851
-      tanam pohon_6: -3119281191100260412
-      tanam pohon_7: -126923788459709036
+      Bibit Tanaman_0: -404686060
+      Bibit Tanaman_1: 1997913891
+      Bibit Tanaman_2: -2033191208
+      Bibit Tanaman_3: -1314550832
+      Bibit Tanaman_4: 525596103
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

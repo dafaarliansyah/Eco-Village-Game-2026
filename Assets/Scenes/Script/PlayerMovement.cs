@@ -16,18 +16,32 @@ public class PlayerMovement : MonoBehaviour
     private SpriteRenderer animatedRenderer;
     private SpriteRenderer jumpRenderer;
     private SpriteRenderer heldRenderer;
+    private Sprite handFrame;
+    private Vector3 grip;
     private Vector2 moveInput;
     private bool isJumping;
     private bool pickingUp;
     private Collider2D pickupTarget;
+    private SortingStation station;
+    private bool sortingPrompt;
+    public TreeMission Trees { get; private set; }
+    public VillageDialogue Dialogue { get; private set; }
+    public bool Talking => Dialogue && Dialogue.Talking;
+    public bool CanInteract => !Talking && !isJumping && !pickingUp && Time.timeScale > 0;
+    public bool NearSortingStation => !pickingUp && !isJumping && Time.timeScale > 0f &&
+        station != null && station.InRange(transform.position, interactionRadius);
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         inventory = GetComponent<Inventory>();
+        Trees = GetComponent<TreeMission>();
+        Dialogue = GetComponent<VillageDialogue>();
+        if (Dialogue && gameObject.scene.name == "Scene1") gameObject.AddComponent<VillageSave>();
         animator = GetComponent<Animator>();
         animatedRenderer = GetComponent<SpriteRenderer>();
         jumpRenderer = jumpVisual.GetComponent<SpriteRenderer>();
+        station = new SortingStation(GameObject.Find("WalkInFront")?.GetComponent<UnityEngine.Tilemaps.Tilemap>());
     }
 
     private void LateUpdate()
@@ -63,14 +77,38 @@ public class PlayerMovement : MonoBehaviour
         float scale = 2.25f / Mathf.Max(size.x, size.y);
         heldRenderer.transform.localScale = Vector3.one * scale;
 
-        float x = animator.GetFloat("LastInputX");
-        float y = animator.GetFloat("LastInputY");
-        // The visible hand trails the torso in the side-facing sprites.
-        bool sideways = Mathf.Abs(x) > .01f;
-        float handX = sideways ? -Mathf.Sign(x) * .95f : (y > 0 ? 2.25f : -2.1f);
-        var hand = new Vector3(handX, sideways ? -2.85f : -2.15f, 0f);
+        if (handFrame != body.sprite)
+        {
+            handFrame = body.sprite;
+            grip = GripForFrame(handFrame.name);
+        }
+        var hand = grip;
+        if (body.flipX) hand.x = -hand.x;
+        // Anchor the top of the held sprite just inside the palm.
+        hand.y -= size.y * scale * .20f;
         heldRenderer.transform.localPosition = transform.InverseTransformPoint(body.transform.position)
             + hand - sprite.bounds.center * scale;
+    }
+
+    // Palm positions relative to the aligned character pivot, in 16 PPU pixels.
+    private static Vector3 GripForFrame(string frame)
+    {
+        Vector2 pixels = frame switch
+        {
+            "WalkDown_1" => new Vector2(-24, -35),
+            "WalkDown_2" => new Vector2(-24, -37),
+            "WalkDown_3" => new Vector2(-26, -39),
+            "Pickup_Up_0" => new Vector2(28, -39),
+            "WalkUp_1" or "WalkUp_2" => new Vector2(26, -34),
+            "WalkUp_0" or "WalkUp_3" or "WalkUp_4" => new Vector2(27, -31),
+            "WalkLeft_1" => new Vector2(22, -43),
+            "WalkLeft_2" => new Vector2(18, -43),
+            "WalkLeft_0" or "WalkLeft_3" or "WalkLeft_4" or "ANIMASI JALAN UPDATE1_0" => new Vector2(15, -46),
+            "WalkRight_1" => new Vector2(-13, -43),
+            "WalkRight_0" or "WalkRight_2" or "WalkRight_3" => new Vector2(-16, -47),
+            _ => new Vector2(-25, -43)
+        };
+        return pixels / 16f;
     }
 
     private void FixedUpdate()
@@ -80,6 +118,7 @@ public class PlayerMovement : MonoBehaviour
 
     public void OnMove(InputValue value)
     {
+        if (Talking) return;
         moveInput = value.Get<Vector2>();
 
         bool isWalking = moveInput.sqrMagnitude > 0.01f;
@@ -97,7 +136,7 @@ public class PlayerMovement : MonoBehaviour
 
     public void OnJump(InputValue value)
     {
-        if (value.isPressed && !isJumping && !pickingUp)
+        if (value.isPressed && CanInteract)
         {
             StartCoroutine(Jump());
         }
@@ -110,14 +149,46 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
+        if (Talking) { Dialogue.Advance(); return; }
+        var npc = Dialogue ? Dialogue.Nearby() : null;
+        if (!promptedTarget && npc)
+        {
+            moveInput = Vector2.zero;
+            rb.velocity = Vector2.zero;
+            animator.SetBool("isWalking", false);
+            Dialogue.Talk(npc);
+            return;
+        }
+        if (!promptedTarget && Trees && Trees.NearField)
+        {
+            if (Trees.NearField && Trees.CanPlant)
+            {
+                moveInput = Vector2.zero;
+                rb.velocity = Vector2.zero;
+                animator.SetBool("isWalking", false);
+            }
+            Trees.Interact();
+            return;
+        }
+        if (sortingPrompt && NearSortingStation)
+        {
+            if (inventory.WasteCount < Inventory.RequiredWaste || (Dialogue && !Dialogue.CanSort)) return;
+            sortingPrompt = false;
+            moveInput = Vector2.zero;
+            rb.velocity = Vector2.zero;
+            animator.SetBool("isWalking", false);
+            SortingStation.Enter(gameObject.scene);
+            return;
+        }
         BeginPickup();
     }
 
     private Collider2D promptedTarget;
 
-    public void SetPickupPrompt(Collider2D target)
+    public void SetPickupPrompt(Collider2D target, bool sorting = false)
     {
         promptedTarget = target;
+        sortingPrompt = sorting;
     }
 
     private bool CanCollect(Collider2D target)
@@ -180,7 +251,7 @@ public class PlayerMovement : MonoBehaviour
 
     public Collider2D FindPickup()
     {
-        if (!inventory || pickingUp || isJumping) return null;
+        if (!inventory || !CanInteract) return null;
         Vector2 origin = transform.position;
         var filter = new ContactFilter2D().NoFilter();
         filter.SetLayerMask(Physics2D.DefaultRaycastLayers);

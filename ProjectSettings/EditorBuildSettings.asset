@@ -15,9 +15,12 @@ EditorBuildSettings:
     path: Assets/Scenes/Scene/Scene1.unity
     guid: ab65fa943e67a5a4fb382efd3d51a363
   - enabled: 1
-    path: Assets/Scenes/PilahSampah.unity
+    path: Assets/Scenes/Scene/PilahSampah.unity
     guid: 3ffa58c541289264d8e739a6cc808483
   - enabled: 1
     path: Assets/Scenes/MapGame.unity
     guid: 0826ba247940ca3459ff61059c573e1f
+  - enabled: 1
+    path: Assets/Scenes/Scene/TanamPohon.unity
+    guid: 1ec4d82ff33535449a2ef2a09cf02a57
   m_configObjects: {}

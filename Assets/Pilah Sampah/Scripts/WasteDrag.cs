@@ -104,7 +104,9 @@ public class WasteDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
     // =====================================================
 
     // Dijalankan ketika pemain melepaskan objek.
-    public void OnEndDrag(PointerEventData e)
+    public void OnEndDrag(PointerEventData e) => RestorePosition();
+
+    public void RestorePosition()
     {
         group.blocksRaycasts = true; // Mengaktifkan kembali deteksi raycast objek.
 
@@ -112,7 +114,8 @@ public class WasteDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         {
             transform.SetParent(originalParent, false); // Mengembalikan objek ke parent awal.
             transform.SetSiblingIndex(sibling); // Mengembalikan urutan objek sebelumnya.
-            rect.anchoredPosition = start; // Mengembalikan objek ke posisi awal.
+            rect.anchoredPosition = start;
+            originalParent = null; // Mengembalikan objek ke posisi awal.
         }
     }
 }
