@@ -108,27 +108,87 @@ public sealed class VillageSave : MonoBehaviour
         return null;
     }
 
+    void MigrateWaste(string oldId, string newId, WasteCategory category)
+    {
+        foreach (var item in State.items)
+        {
+            if (!item.waste || item.id != oldId) continue;
+            item.id = newId;
+            item.category = category;
+        }
+        if (State.held == oldId) State.held = newId;
+        for (int i = 0; i < State.sortedIds.Count; i++)
+            if (State.sortedIds[i] == oldId) State.sortedIds[i] = newId;
+    }
+
     void Restore()
     {
-        transform.position = State.position;
+        MigrateWaste("Sisa makanan", "Tisu bekas", WasteCategory.Residu);
+        foreach (var pickup in State.pickups)
+            if (pickup.key == "Sampah - Sisa makanan") pickup.key = "Sampah - Tisu bekas";
+        // Replace retired types with missing active items in older inventories.
+        foreach (string oldId in new[] { "Botol kaca", "Kantong plastik" })
+        {
+            if (!State.items.Exists(i => i.waste && i.id == oldId)) continue;
+            foreach (var source in pickups)
+            {
+                if (!source.IsWaste || !source.gameObject.activeSelf ||
+                    State.items.Exists(i => i.id == source.ItemId)) continue;
+                MigrateWaste(oldId, source.ItemId, source.Category);
+                break;
+            }
+        }
+        // Older saves may place the player outside the new perimeter.
+        var position = State.position;
+        if (trees.ground)
+        {
+            var bounds = trees.ground.localBounds;
+            var center = trees.ground.transform.TransformPoint(bounds.center);
+            position.x = Mathf.Clamp(position.x, center.x - bounds.extents.x + 1, center.x + bounds.extents.x - 1);
+            position.y = Mathf.Clamp(position.y, center.y - bounds.extents.y + 1.5f, center.y + bounds.extents.y - 1);
+        }
+        State.position = position;
+        transform.position = position;
         GetComponent<Rigidbody2D>().position = State.position;
         foreach (var item in State.items)
         {
             var source = Array.Find(pickups, p => p.ItemId == item.id);
             var icon = item.id == TreeMission.Seed ? trees.seedIcon :
                 source ? source.GetComponentInChildren<SpriteRenderer>(true).sprite : null;
-            if (item.waste) bag.AddWaste(item.id, item.count, icon, item.category);
+            if (item.waste)
+            {
+                if (item.count > 0) bag.AddWaste(item.id, 1, icon, item.category);
+            }
             else bag.AddItem(item.id, item.count, icon);
         }
         if (!string.IsNullOrEmpty(State.held)) bag.ToggleHeldItem(State.held);
+        // Legacy saves can contain twelve pickups. Keep owned types, then fill
+        // remaining slots with visible village items before using reserves.
+        var available = new List<ItemPickup>();
+        var fallback = new List<ItemPickup>();
         foreach (var p in pickups)
         {
             var record = State.pickups.Find(r => r.key == p.name);
-            if (record == null) continue;
-            p.transform.position = record.position;
-            if (!record.visible) bag.HideCollectedWaste(p);
-            else p.gameObject.SetActive(true);
+            if (record != null) p.transform.position = record.position;
+            if (!p.IsWaste)
+            {
+                if (record != null) p.gameObject.SetActive(record.visible);
+                continue;
+            }
+            if (bag.Waste.ContainsKey(p.ItemId))
+            {
+                bag.HideCollectedWaste(p);
+                continue;
+            }
+            if (!p.gameObject.activeSelf) continue;
+            bool visible = record == null || record.visible;
+            if (visible) available.Add(p);
+            else fallback.Add(p);
         }
+        available.AddRange(fallback);
+        var ids = new HashSet<string>(bag.Waste.Keys);
+        foreach (var p in available)
+            p.gameObject.SetActive(ids.Count < Inventory.RequiredWaste && ids.Add(p.ItemId));
         // Apply the final cleanup after restoring individual pickup visibility, including older saves.
         trees.RestoreProgress(State.sorted, State.received, State.completed);
         dialogue.Resume(State);

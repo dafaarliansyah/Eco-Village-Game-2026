@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class ItemPickup : MonoBehaviour
 {
+    public bool IsWaste => isWaste;
+    public WasteCategory Category => category;
     public string ItemId => itemId;
     [SerializeField] private string itemId = "Item";
     [SerializeField, Min(1)] private int amount = 1;

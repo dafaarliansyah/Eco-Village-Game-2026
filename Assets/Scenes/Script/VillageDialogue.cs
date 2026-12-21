@@ -132,19 +132,22 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         foreach (var clip in generated) Destroy(clip);
     }
 
-    public string Objective
+    public enum Destination { None, Elder, Farmer, Field, Bins, Shop, Waste }
+    public string Objective => Mission.label;
+    public Destination Goal => Mission.goal;
+    (string label, Destination goal) Mission
     {
         get
         {
-            if (finished) return "Desa Rimbun pulih!";
-            if (thanked) return "Kembali ke Kakek Petualang";
-            if (trees.Completed) return "Lapor ke Pak Petani";
-            if (trees.Received) return "Tanam 3 bibit di kebun";
-            if (trees.SortingCompleted) return "Temui Pak Petani";
-            if (briefed) return "Pilah sampah di lima tong";
-            if (reported) return "Temui Ibu Warung";
-            if (!started) return "Temui Kakek Petualang";
-            return bag.WasteCount >= Inventory.RequiredWaste ? "Lapor ke Kakek Petualang" : "Kumpulkan sampah";
+            if (finished) return ("Desa Rimbun pulih!", Destination.None);
+            if (thanked) return ("Kembali ke Kakek Petualang", Destination.Elder);
+            if (trees.Completed) return ("Lapor ke Pak Petani", Destination.Farmer);
+            if (trees.Received) return ("Tanam 3 bibit di kebun", Destination.Field);
+            if (trees.SortingCompleted) return ("Temui Pak Petani", Destination.Farmer);
+            if (briefed) return ("Pilah sampah di lima tong", Destination.Bins);
+            if (reported) return ("Temui Ibu Warung", Destination.Shop);
+            if (!started) return ("Temui Kakek Petualang", Destination.Elder);
+            return bag.WasteCount >= Inventory.RequiredWaste ? ("Lapor ke Kakek Petualang", Destination.Elder) : ("Kumpulkan sampah", Destination.Waste);
         }
     }
 

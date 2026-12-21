@@ -23,6 +23,7 @@ public class PlayerMovement : MonoBehaviour
     private bool pickingUp;
     private Collider2D pickupTarget;
     private SortingStation station;
+    public Vector3? BinTarget => station?.Center;
     private bool sortingPrompt;
     public TreeMission Trees { get; private set; }
     public VillageDialogue Dialogue { get; private set; }

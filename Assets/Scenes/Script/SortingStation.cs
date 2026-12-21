@@ -20,6 +20,8 @@ public sealed class SortingStation
         }
     }
 
+    public Vector3? Center => bins.Count == 0 ? (Vector3?)null : bins[bins.Count / 2].center;
+
     public bool InRange(Vector2 position, float radius)
     {
         foreach (var bin in bins)

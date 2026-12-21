@@ -31,6 +31,7 @@ public class InventoryMenu : MonoBehaviour
     Font font;
     int page, version = -1;
 
+    MissionArrow arrow;
     void Awake()
     {
         root = (RectTransform)transform;
@@ -40,6 +41,12 @@ public class InventoryMenu : MonoBehaviour
             narrator.MissionNotice += ShowMission;
         inventory = player ? player.GetComponent<Inventory>() : FindObjectOfType<Inventory>();
         worldCamera = Camera.main;
+        if (player && worldCamera)
+        {
+            arrow = new GameObject("Panah Misi", typeof(RectTransform), typeof(MissionArrow)).GetComponent<MissionArrow>();
+            arrow.transform.SetParent(root, false);
+            arrow.Setup(player, worldCamera);
+        }
 
         var toggle = Box(root, "INVENTORY", 0, 56, 268, 76, Ink);
         toggleLabel = Label(toggle.transform, "INVENTORY", 0, 0, 238, 52, 32, Cream);
@@ -233,7 +240,7 @@ public class InventoryMenu : MonoBehaviour
             bool ready = shownCount >= inventory.SortingMinimum && allowed;
             ((RectTransform)wasteCounter.transform.parent).sizeDelta = new Vector2(610, 76);
             wasteCounter.rectTransform.sizeDelta = new Vector2(590, 64);
-            wasteCounter.text = player && player.Trees && player.Trees.SortingCompleted
+            wasteCounter.text = !dialogue || dialogue.Goal != VillageDialogue.Destination.Waste
                 ? objective
                 : $"{objective}   |   {Mathf.Min(shownCount, Inventory.RequiredWaste)}/{Inventory.RequiredWaste}";
             wasteCounter.color = ready ? Gold : Cream;
@@ -247,6 +254,7 @@ public class InventoryMenu : MonoBehaviour
             RefreshContents();
 
         var target = player ? player.FindPickup() : null;
+        if (arrow) arrow.Guide(target, panel.gameObject.activeSelf);
         var npc = dialogue && player.CanInteract && !target ? dialogue.Nearby() : null;
         var message = !target && player && player.CanInteract && player.Trees ? player.Trees.Prompt() : null;
         if (npc) message = "[E]  Bicara dengan " + npc.name;

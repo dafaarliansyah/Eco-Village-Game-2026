@@ -168,7 +168,7 @@ public static class WasteSceneBuilder
 
         Label(root, "Title", "Ayo Pilah Sampah!", 0, 310, 650, 50, 40);
 
-        game.progress = Label(root, "Progress", "0/12", 460, 310, 340, 50, 24);
+        game.progress = Label(root, "Progress", "0/10", 460, 310, 340, 50, 24);
 
         game.feedback = Label(root, "Feedback", "Seret sampah ke tong yang sesuai.", 0, -315, 1160, 70, 26);
 
@@ -212,12 +212,10 @@ public static class WasteSceneBuilder
         string[] names =
         {
             "Kulit pisang",
-            "Sisa makanan",
+            "Tisu bekas",
             "Daun kering",
             "Botol plastik",
             "Kaleng minuman",
-            "Kantong plastik",
-            "Botol kaca",
             "Baterai bekas",
             "Bohlam bekas",
             "Kertas bekas",
@@ -225,11 +223,11 @@ public static class WasteSceneBuilder
             "Pecahan keramik"
         };
 
-        int[] cats = { 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 4 };
+        int[] cats = { 0, 4, 0, 1, 1, 2, 2, 3, 3, 4 };
 
         for (int i = 0; i < names.Length; i++)
         {
-            var r = Node(names[i], root, -500 + (i % 6) * 200, -65 - (i / 6) * 130, 170, 110);
+            var r = Node(names[i], root, -400 + (i % 5) * 200, -65 - (i / 5) * 130, 170, 110);
 
             Img(r, Color.white);
 
@@ -257,7 +255,7 @@ public static class WasteSceneBuilder
         Label(panel, "Title", "Panduan Pemilahan Sampah", 0, 240, 900, 60, 36);
 
         Label(panel, "Content",
-            "Organik: kulit pisang, sisa makanan, daun kering.\n\nAnorganik: botol plastik, kaleng, kantong plastik, botol kaca.\n\nB3: baterai dan bohlam yang mengandung bahan berbahaya.\n\nKertas: kertas bekas dan kardus bersih.\n\nResidu: pecahan keramik atau piring.",
+            "Organik: kulit pisang dan daun kering.\n\nAnorganik: botol plastik dan kaleng minuman.\n\nB3: baterai dan bohlam yang mengandung bahan berbahaya.\n\nKertas: kertas bekas dan kardus bersih.\n\nResidu: pecahan keramik dan tisu bekas.",
             0, 10, 870, 370, 25);
 
         Btn(panel, "Close", "Tutup", 0, -235, 220, 60, game.CloseInfo);

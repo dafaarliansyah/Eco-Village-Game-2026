@@ -12,7 +12,7 @@ public class Inventory : MonoBehaviour
 
     public void HideCollectedWaste(ItemPickup pickup)
     {
-        collectedWaste.Add(pickup);
+        if (!collectedWaste.Contains(pickup)) collectedWaste.Add(pickup);
         pickup.gameObject.SetActive(false);
     }
 
@@ -35,8 +35,7 @@ public class Inventory : MonoBehaviour
     public bool AddWaste(string id, int amount, Sprite sprite, WasteCategory category)
     {
         if (!sprite || string.IsNullOrWhiteSpace(id)) return false;
-        if (items.ContainsKey(id) && (!waste.TryGetValue(id, out var existing) || existing != category))
-            return false;
+        if (amount != 1 || WasteCount >= RequiredWaste || items.ContainsKey(id)) return false;
         if (!AddStack(id, amount, sprite)) return false;
         waste[id] = category;
         WasteCount += amount;
