@@ -754,6 +754,11 @@ MonoBehaviour:
   volumeSlider: {fileID: 1190498661}
   settingsButton: {fileID: 1721494103}
   closeSettingsButton: {fileID: 545930536}
+  desaDulu: {fileID: 2800000, guid: 68af8628d2fc484fb3d6e29fc42ec012, type: 3}
+  desaSekarang: {fileID: 2800000, guid: 68af8628d2fc484fb3d6e29fc42ec015, type: 3}
+  dialogNpc: {fileID: 2800000, guid: 68af8628d2fc484fb3d6e29fc42ec008, type: 3}
+  ekspresiRaka: {fileID: 2800000, guid: c7f4416189211df4185be0db3f450faa, type: 3}
+  ikonEcoVillage: {fileID: 2800000, guid: 37b2f8839d6a1b847abc243e68fd430b, type: 3}
 --- !u!114 &1086174991
 MonoBehaviour:
   m_ObjectHideFlags: 0

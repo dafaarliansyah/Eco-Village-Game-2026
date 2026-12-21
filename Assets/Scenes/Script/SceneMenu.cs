@@ -16,7 +16,6 @@ public class SceneMenu : MonoBehaviour
     static readonly Color Ink = new Color32(39, 31, 25, 255);
     static readonly Color Gold = new Color32(255, 197, 91, 255);
     static readonly Color Cream = new Color32(255, 241, 199, 255);
-    private Text volumeLabel;
 
     private static void Place(Transform node, float y, float width, float height)
     {
@@ -66,7 +65,7 @@ public class SceneMenu : MonoBehaviour
         shadow.effectDistance = new Vector2(0, -6);
     }
 
-    private void StylePanel(Transform overlay, Transform card)
+    private static void StylePanel(Transform overlay, Transform card, float height = 500)
     {
         var rect = (RectTransform)overlay;
         rect.anchorMin = Vector2.zero;
@@ -76,12 +75,12 @@ public class SceneMenu : MonoBehaviour
         shade.sprite = null;
         shade.color = new Color32(10, 20, 18, 155);
         shade.raycastTarget = true;
-        Place(card, 0, 600, 500);
-        var panel = card.GetComponent<Image>();
-        panel.sprite = settingsPanel.transform.Find("Settings Card").GetComponent<Image>().sprite;
-        panel.color = Color.white;
+        Place(card, 0, 600, height);
+        card.GetComponent<Image>().color = Ink;
+        Layer(card, "Gold border", Gold, 586, height - 14).transform.SetAsFirstSibling();
+        Layer(card, "Pine background", Pine, 574, height - 26).transform.SetSiblingIndex(1);
         var line = Layer(card, "Divider", Gold, 450, 4);
-        line.rectTransform.anchoredPosition = new Vector2(0, 103);
+        line.rectTransform.anchoredPosition = new Vector2(0, height / 2 - 147);
     }
 
     private void StyleMenu()
@@ -101,29 +100,26 @@ public class SceneMenu : MonoBehaviour
         StyleButton(card.Find("Settings Button"), "Pengaturan", -68);
         StyleButton(card.Find("Exit Button"), "Ke Menu Utama", -174);
 
-        var settings = settingsPanel.transform.Find("Settings Card");
-        StylePanel(settingsPanel.transform, settings);
-        Caption(settings.Find("Settings Title"), "PENGATURAN", 164, 44, Cream, 540);
-        volumeLabel = Caption(settings.Find("Volume Label"), "", 42, 34, Cream, 480);
-        Place(volumeSlider.transform, -34, 450, 56);
-        volumeSlider.transform.Find("Background").GetComponent<Image>().color = Ink;
-        volumeSlider.fillRect.GetComponent<Image>().color = Gold;
-        volumeSlider.handleRect.GetComponent<Image>().color = Cream;
-        StyleButton(closeSettingsButton.transform, "Kembali", -164);
+        SetupSettings(settingsPanel, volumeSlider, closeSettingsButton);
     }
 
-    private void ShowVolume(float value)
+    public static void SetupSettings(GameObject panel, Slider volume, GameObject back)
     {
-        volumeLabel.text = "Volume   " + Mathf.RoundToInt(value * 100) + "%";
+        var card = panel.transform.Find("Settings Card");
+        StylePanel(panel.transform, card, 620);
+        Caption(card.Find("Settings Title"), "PENGATURAN", 222, 44, Cream, 540);
+        var label = Caption(card.Find("Volume Label"), "", 112, 34, Cream, 480);
+        Place(volume.transform, 50, 450, 56);
+        volume.transform.Find("Background").GetComponent<Image>().color = Ink;
+        volume.fillRect.GetComponent<Image>().color = Gold;
+        volume.handleRect.GetComponent<Image>().color = Cream;
+        StyleButton(back.transform, "Kembali", -212, Gold);
+        GameSettings.Bind(volume, label);
     }
 
     private void Awake()
     {
         StyleMenu();
-        float volume = PlayerPrefs.GetFloat("Volume", 1f);
-        ShowVolume(volume);
-        volumeSlider.value = volume;
-        AudioListener.volume = volume;
         menuPanel.SetActive(false);
         settingsPanel.SetActive(false);
         Time.timeScale = 1f;
@@ -176,17 +172,13 @@ public class SceneMenu : MonoBehaviour
 
     public void CloseSettings()
     {
+        PlayerPrefs.Save();
         settingsPanel.SetActive(false);
         menuPanel.SetActive(true);
         EventSystem.current.SetSelectedGameObject(closeMenuButton);
     }
 
-    public void SetVolume(float volume)
-    {
-        ShowVolume(volume);
-        AudioListener.volume = volume;
-        PlayerPrefs.SetFloat("Volume", volume);
-    }
+    public void SetVolume(float volume) => GameSettings.SetVolume(volume);
 
     public void ExitGame()
     {
