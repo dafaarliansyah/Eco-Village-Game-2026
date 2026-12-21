@@ -32,20 +32,28 @@ public sealed class SortingStation
         return false;
     }
 
-    public static void Enter(Scene village, string miniGame = "PilahSampah")
+    public static void Enter(Scene village, string miniGame = "PilahSampah", bool restoring = false)
     {
         if (!Application.CanStreamedLevelBeLoaded(miniGame))
         {
             Debug.LogError(miniGame + " belum terdaftar di Build Settings.");
             return;
         }
+        if (restoring) VillageFade.WaitForRestore(Open(village, miniGame));
+        else VillageFade.Travel(() => Open(village, miniGame));
+    }
+
+    static AsyncOperation Open(Scene village, string miniGame)
+    {
         var roots = new List<GameObject>();
         foreach (var root in village.GetRootGameObjects())
             if (root.activeSelf) roots.Add(root);
 
         var loading = SceneManager.LoadSceneAsync(miniGame, LoadSceneMode.Additive);
-        if (loading == null) return;
+        if (loading == null) return null;
         var save = Object.FindObjectOfType<VillageSave>();
+        var story = Object.FindObjectOfType<VillageDialogue>();
+        var previous = story ? story.Goal : VillageDialogue.Destination.None;
         if (save) save.BeginRound(miniGame);
         foreach (var root in roots) root.SetActive(false);
         loading.completed += _ =>
@@ -66,7 +74,9 @@ public sealed class SortingStation
                         if (root && root.TryGetComponent<Inventory>(out var inventory))
                             inventory.RespawnSortedWaste();
                 if (save) save.EndRound();
+                if (story) story.RoundReturned(previous);
             }
         };
+        return loading;
     }
 }

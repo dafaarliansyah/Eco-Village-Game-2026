@@ -76,7 +76,8 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
     string[] lines;
     int index;
     System.Action onFinish;
-    public bool Talking => lines != null;
+    public bool ShowingControls { get; private set; }
+    public bool Talking => lines != null || ShowingControls;
     public bool CanSort => briefed || trees.SortingCompleted;
 
     void Awake()
@@ -91,6 +92,8 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         bag = GetComponent<Inventory>();
         trees = GetComponent<TreeMission>();
         farmer = trees.farmer.GetComponent<SpriteRenderer>();
+        if (trees.ground)
+            trees.ground.gameObject.AddComponent<VillageAmbience>().Setup(this, trees);
         panel.SetActive(false);
     }
 
@@ -151,6 +154,35 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         }
     }
 
+    public enum MarkerKind { Available, Report, Help }
+
+    public SpriteRenderer GetMarker(out MarkerKind kind)
+    {
+        kind = MarkerKind.Available;
+        switch (Goal)
+        {
+            case Destination.Elder:
+                if (started || thanked) kind = MarkerKind.Report;
+                return elder;
+            case Destination.Shop: return shopkeeper;
+            case Destination.Farmer:
+                if (trees.Completed) kind = MarkerKind.Report;
+                return farmer;
+            case Destination.Waste: kind = MarkerKind.Help; return elder;
+            case Destination.Bins: kind = MarkerKind.Help; return shopkeeper;
+            case Destination.Field: kind = MarkerKind.Help; return farmer;
+            default: return null;
+        }
+    }
+
+    public void RoundReturned(Destination previous)
+    {
+        if (previous == Destination.Bins && Goal == Destination.Farmer)
+            MissionNotice?.Invoke("Misi 2 selesai!", Objective);
+        if (previous == Destination.Field && Goal == Destination.Farmer)
+            MissionNotice?.Invoke("Misi 3 selesai!", Objective);
+    }
+
     public SpriteRenderer Nearby()
     {
         if (Vector2.Distance(transform.position, elder.transform.position) < 2.8f) return elder;
@@ -165,12 +197,17 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         if (Talking || started) return;
         partner = null;
         Say("Sam: Perjalanan untuk memulihkan Desa Rimbun pun dimulai.",
-            () => MissionNotice?.Invoke("Petualangan dimulai", Objective));
+            () => ShowingControls = true);
     }
 
     void StartMission(int number, System.Action accept)
     {
         accept();
+        if (number == 1 && bag.WasteCount >= Inventory.RequiredWaste)
+        {
+            MissionNotice?.Invoke("Misi 1 selesai!", Objective);
+            return;
+        }
         string task = number == 1 && bag.WasteCount < Inventory.RequiredWaste
             ? $"Kumpulkan {Inventory.RequiredWaste} sampah di desa" : Objective;
         MissionNotice?.Invoke($"Misi {number} dimulai!", task);
@@ -248,7 +285,7 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
 
     void Update()
     {
-        if (!Talking || visible >= fullLine.Length) return;
+        if (lines == null || visible >= fullLine.Length) return;
         int count = 1 + Mathf.FloorToInt((Time.unscaledTime - typingStarted) * charactersPerSecond);
         if (count > visible) Reveal(count);
     }
@@ -288,7 +325,7 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         data.briefed = briefed;
         data.thanked = thanked;
         data.finished = finished;
-        data.partner = !Talking ? 0 : !partner ? 4 : partner == elder ? 1 : partner == shopkeeper ? 2 : 3;
+        data.partner = ShowingControls ? 5 : !Talking ? 0 : !partner ? 4 : partner == elder ? 1 : partner == shopkeeper ? 2 : 3;
         data.line = index;
     }
 
@@ -300,6 +337,7 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         thanked = data.thanked;
         finished = data.finished;
         if (data.partner == 0) return;
+        if (data.partner == 5) { ShowingControls = true; return; }
         if (data.partner == 4) { BeginAdventure(); return; }
         Talk(data.partner == 1 ? elder : data.partner == 2 ? shopkeeper : farmer);
         if (!Talking) return;
@@ -307,8 +345,17 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         ShowLine();
     }
 
+    public void CloseControls()
+    {
+        if (!ShowingControls) return;
+        ShowingControls = false;
+        MissionNotice?.Invoke("Petualangan dimulai", Objective);
+        GetComponent<VillageSave>()?.Save();
+    }
+
     public void Advance()
     {
+        if (ShowingControls) { CloseControls(); return; }
         if (!Talking) return;
         if (visible < fullLine.Length)
         {

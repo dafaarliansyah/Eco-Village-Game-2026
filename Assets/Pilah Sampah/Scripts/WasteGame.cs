@@ -123,6 +123,7 @@ public class WasteGame : MonoBehaviour
     // Memeriksa apakah sampah sudah masuk ke tempat yang sesuai.
     public void Check(WasteDrag item, WasteBin bin)
     {
+        if (!inventory || !item || !bin || VillageFade.Busy) return;
         // Memeriksa apakah kategori sampah sesuai dengan tempat sampah.
         if (item.category != bin.category)
         {
@@ -199,18 +200,19 @@ public class WasteGame : MonoBehaviour
 
     public void Next()
     {
+        if (VillageFade.Busy) return;
         if (total == 0 || done != total) return;
 #if UNITY_EDITOR
         if (testing)
         {
             SceneManager.sceneLoaded += ContinueTest;
-            SceneManager.LoadScene(nextScene);
+            VillageFade.Load(nextScene);
             return;
         }
 #endif
         if (inventory.TryGetComponent<TreeMission>(out var trees))
             trees.UnlockAfterSorting();
-        ReturnToVillage();
+        VillageFade.Leave(gameObject.scene);
     }
 
 #if UNITY_EDITOR

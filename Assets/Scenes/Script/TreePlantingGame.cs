@@ -164,7 +164,7 @@ public class TreePlantingGame : MonoBehaviour
 
     public void Replay()
     {
-        if (!complete) return;
+        if (!complete || VillageFade.Busy) return;
         replay = true;
         complete = false;
         System.Array.Clear(watered, 0, watered.Length);
@@ -184,8 +184,8 @@ public class TreePlantingGame : MonoBehaviour
     {
         if (!complete) return;
         continueButton.interactable = false;
-        if (testing) SceneManager.LoadScene("Scene1");
-        else SceneManager.UnloadSceneAsync(gameObject.scene);
+        if (testing) VillageFade.Load("Scene1");
+        else VillageFade.Leave(gameObject.scene);
     }
 
     IEnumerator Grow(Image plant)

@@ -28,7 +28,7 @@ public class PlayerMovement : MonoBehaviour
     public TreeMission Trees { get; private set; }
     public VillageDialogue Dialogue { get; private set; }
     public bool Talking => Dialogue && Dialogue.Talking;
-    public bool CanInteract => !Talking && !isJumping && !pickingUp && Time.timeScale > 0;
+    public bool CanInteract => !VillageFade.Busy && !Talking && !isJumping && !pickingUp && Time.timeScale > 0;
     public bool NearSortingStation => !pickingUp && !isJumping && Time.timeScale > 0f &&
         station != null && station.InRange(transform.position, interactionRadius);
 
@@ -129,7 +129,7 @@ public class PlayerMovement : MonoBehaviour
                 VillageAudio.Play(VillageAudio.Cue.Step);
             }
         }
-        rb.velocity = pickingUp ? Vector2.zero : moveInput * moveSpeed;
+        rb.velocity = pickingUp || VillageFade.Busy ? Vector2.zero : moveInput * moveSpeed;
     }
 
     public void OnMove(InputValue value)
@@ -160,7 +160,7 @@ public class PlayerMovement : MonoBehaviour
 
     public void OnInteract(InputValue value)
     {
-        if (!value.isPressed || !inventory || pickingUp || isJumping || Time.timeScale <= 0f)
+        if (VillageFade.Busy || !value.isPressed || !inventory || pickingUp || isJumping || Time.timeScale <= 0f)
         {
             return;
         }

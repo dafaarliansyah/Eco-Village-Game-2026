@@ -92,6 +92,104 @@ public class InventoryMenu : MonoBehaviour
         plantingPrompt.anchoredPosition = new Vector2(0, -152);
         plantingLabel = Label(plantingPrompt, "", 0, 0, 620, 66, 32, Cream);
         plantingPrompt.gameObject.SetActive(false);
+        counterGroup = counter.GetComponent<CanvasGroup>();
+        if (!counterGroup) counterGroup = counter.gameObject.AddComponent<CanvasGroup>();
+        var holder = Place(root, "Penanda NPC", 0, 0, 96, 96);
+        holder.anchorMin = holder.anchorMax = root.pivot;
+        holder.SetAsFirstSibling();
+        marker = Label(holder, "!", 0, 0, 96, 96, 46, Ink);
+        marker.font = Resources.Load<Font>("Fonts/PressStart2P/PressStart2P") ?? font;
+        var border = marker.GetComponent<Outline>();
+        if (!border) border = marker.gameObject.AddComponent<Outline>();
+        border.effectColor = new Color32(53, 29, 18, 255);
+        border.effectDistance = new Vector2(5, -5);
+        marker.enabled = false;
+    }
+
+    GameObject controls;
+    void ShowControls()
+    {
+        var dim = Box(root, "Panduan Kontrol", 0, 0, 0, 0, Ink);
+        controls = dim.gameObject;
+        dim.sprite = null;
+        dim.color = new Color32(12, 23, 19, 160);
+        dim.raycastTarget = true;
+        dim.rectTransform.anchorMin = Vector2.zero;
+        dim.rectTransform.anchorMax = Vector2.one;
+        dim.rectTransform.offsetMin = dim.rectTransform.offsetMax = Vector2.zero;
+        dim.transform.SetAsLastSibling();
+        var card = Box(dim.transform, "Panduan Sam", 0, 0, 920, 800, Ink);
+        card.sprite = woodPanel;
+        var title = Label(card.transform, "Cara Bermain", 0, 306, 780, 68, 32, Gold);
+        title.font = Resources.Load<Font>("Fonts/PressStart2P/PressStart2P") ?? font;
+        void Row(string key, string action, float y)
+        {
+            var badge = Box(card.transform, key, -238, y, 268, 76, Ink);
+            badge.sprite = woodButton;
+            badge.color = new Color32(181, 163, 142, 255);
+            Label(badge.transform, key, 0, 0, 236, 58, 34, Cream);
+            var entry = Place(card.transform, action, 150, y, 448, 80);
+            Label(entry, action, 0, 0, 448, 74, 33, Cream).alignment = TextAnchor.MiddleLeft;
+        }
+        Row("WASD / Panah", "Berjalan", 205);
+        Row("E", "Ambil, bicara, lanjut dialog", 110);
+        Row("Spasi", "Melompat", 15);
+        Row("Inventory", "Klik item untuk memegangnya", -80);
+        Row("Esc", "Buka menu jeda", -175);
+        var start = Box(card.transform, "Mulai", 0, -295, 448, 92, Ink);
+        start.sprite = woodButton;
+        Label(start.transform, "[E]  Mulai menjelajah", 0, 0, 410, 66, 34, Cream);
+        Click(start, narrator.CloseControls);
+    }
+
+    Text marker;
+    CanvasGroup counterGroup;
+    float transition = 1f;
+    VillageDialogue.Destination previousGoal;
+
+    void AnimateObjective()
+    {
+        if (transition >= 1f) return;
+        transition = Mathf.Min(1f, transition + Time.deltaTime / .38f);
+        float ease = 1f - Mathf.Pow(1f - transition, 3);
+        counterGroup.alpha = .25f + .75f * ease;
+        ((RectTransform)counterGroup.transform).anchoredPosition = new Vector2(-28, -28 + 26 * (1 - ease));
+    }
+
+    void UpdateMarker(Camera uiCamera)
+    {
+        if (!marker) return;
+        if (!narrator || !worldCamera || !player.CanInteract || panel.gameObject.activeSelf)
+        {
+            marker.enabled = false;
+            return;
+        }
+        var npc = narrator.GetMarker(out var kind);
+        if (!npc || !npc.enabled || !npc.gameObject.activeInHierarchy)
+        {
+            marker.enabled = false;
+            return;
+        }
+        var head = npc.bounds.center + Vector3.up * npc.bounds.extents.y;
+        var point = CanvasPoint(head, uiCamera);
+        point.y += 56 + 8 * Mathf.Sin(Time.time * 3.6f);
+        var rect = root.rect;
+        bool visible = Mathf.Abs(point.x - rect.center.x) < rect.width / 2 - 42 &&
+            point.y < rect.yMax - 42 && point.y > rect.yMin + 42;
+        if (visible && point.y > rect.yMax - 140 && (point.x > rect.xMax - 680 || point.x < rect.xMin + 220))
+            visible = false;
+        if (visible && plantingPrompt.gameObject.activeSelf && Mathf.Abs(point.x) < 370 &&
+            Mathf.Abs(point.y - (rect.yMax - 152)) < 85) visible = false;
+        if (visible && notice && notice.gameObject.activeSelf && Mathf.Abs(point.x) < 380 &&
+            Mathf.Abs(point.y - (rect.yMax + ((RectTransform)notice.transform).anchoredPosition.y)) < 112)
+            visible = false;
+        marker.enabled = visible;
+        if (!visible) return;
+        ((RectTransform)marker.transform.parent).anchoredPosition = point;
+        marker.text = kind == VillageDialogue.MarkerKind.Help ? "?" : "!";
+        marker.color = kind == VillageDialogue.MarkerKind.Help ? new Color32(103, 212, 255, 255) :
+            kind == VillageDialogue.MarkerKind.Report ? new Color32(107, 255, 127, 255) :
+            new Color32(255, 222, 57, 255);
     }
 
     void ShowMission(string title, string task)
@@ -231,9 +329,19 @@ public class InventoryMenu : MonoBehaviour
     void LateUpdate()
     {
         var dialogue = player ? player.Dialogue : null;
+        if (dialogue && dialogue.ShowingControls && !controls) ShowControls();
+        if (controls && controls.activeSelf && (!dialogue || !dialogue.ShowingControls)) controls.SetActive(false);
         var objective = dialogue ? dialogue.Objective : "";
         if (inventory && (shownCount != inventory.WasteCount || shownObjective != objective))
         {
+            if (shownObjective != null && shownObjective != objective)
+            {
+                transition = 0;
+                if (previousGoal == VillageDialogue.Destination.Waste &&
+                    dialogue && dialogue.Goal == VillageDialogue.Destination.Elder)
+                    ShowMission("Misi 1 selesai!", objective);
+            }
+            if (dialogue) previousGoal = dialogue.Goal;
             shownObjective = objective;
             shownCount = inventory.WasteCount;
             bool allowed = !dialogue || dialogue.CanSort;
@@ -285,11 +393,20 @@ public class InventoryMenu : MonoBehaviour
             sortingPrompt.anchoredPosition = point;
         }
         if (sortingPrompt.gameObject.activeSelf != sorting) sortingPrompt.gameObject.SetActive(sorting);
+        AnimateObjective();
+        UpdateMarker(camera);
         if (player) player.SetPickupPrompt(activeTarget, sorting && sortingKeyObject.activeSelf);
     }
 
     void OnDisable()
     {
+        if (marker) marker.enabled = false;
+        if (counterGroup)
+        {
+            transition = 1;
+            counterGroup.alpha = 1;
+            ((RectTransform)counterGroup.transform).anchoredPosition = new Vector2(-28, -28);
+        }
         if (notice) notice.gameObject.SetActive(false);
         noticeAnimation = null;
         if (outline) outline.enabled = false;

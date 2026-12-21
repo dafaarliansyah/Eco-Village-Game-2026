@@ -47,15 +47,22 @@ public sealed class VillageSave : MonoBehaviour
     bool ready;
     static bool newGame;
     static string FileName;
-    public static bool HasFiles => File.Exists(FileName) || File.Exists(FileName + ".bak");
+    const string WebKey = "EcoVillage.Web.Save.v1";
+    public static bool HasFiles => GameSettings.IsBrowser
+        ? PlayerPrefs.HasKey(WebKey) || PlayerPrefs.HasKey(WebKey + ".bak")
+        : File.Exists(FileName) || File.Exists(FileName + ".bak");
     public static bool CanContinue => LoadProgress() != null;
-    static Data LoadProgress() => Read(FileName) ?? Read(FileName + ".bak");
+    static Data LoadProgress()
+    {
+        var key = GameSettings.IsBrowser ? WebKey : FileName;
+        return Read(key) ?? Read(key + ".bak");
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetRequest()
     {
         newGame = false;
-        FileName = Path.Combine(Application.persistentDataPath,
+        FileName = GameSettings.IsBrowser ? null : Path.Combine(Application.persistentDataPath,
             Application.isEditor ? "village-editor.json" : "village.json");
     }
 
@@ -90,15 +97,18 @@ public sealed class VillageSave : MonoBehaviour
         else Restore();
         ready = true;
         if (restart) Save();
-        if (!string.IsNullOrEmpty(State.round)) SortingStation.Enter(gameObject.scene, State.round);
+        if (!string.IsNullOrEmpty(State.round)) SortingStation.Enter(gameObject.scene, State.round, true);
     }
 
     static Data Read(string path)
     {
-        if (!File.Exists(path)) return null;
+
         try
         {
-            var d = JsonUtility.FromJson<Data>(File.ReadAllText(path));
+            string json = GameSettings.IsBrowser ? PlayerPrefs.GetString(path, "") :
+                File.Exists(path) ? File.ReadAllText(path) : null;
+            if (string.IsNullOrEmpty(json)) return null;
+            var d = JsonUtility.FromJson<Data>(json);
             if (d != null && d.version == 1 && d.items != null && d.pickups != null &&
                 d.holes != null && d.sortedIds != null &&
                 (string.IsNullOrEmpty(d.round) || d.round == "PilahSampah" || d.round == "TanamPohon"))
@@ -250,15 +260,31 @@ public sealed class VillageSave : MonoBehaviour
         if (string.IsNullOrEmpty(State.round)) Capture();
         string json = JsonUtility.ToJson(State);
         if (json == lastJson) return;
-        string path = FileName;
         try
         {
-            Directory.CreateDirectory(Application.persistentDataPath);
-            File.WriteAllText(path + ".tmp", json);
-            if (File.Exists(path)) File.Replace(path + ".tmp", path, path + ".bak");
-            else File.Move(path + ".tmp", path);
+            if (GameSettings.IsBrowser)
+            {
+                // Keep the last readable snapshot when recovering from a bad primary.
+                if (Read(WebKey) != null)
+                    PlayerPrefs.SetString(WebKey + ".bak", PlayerPrefs.GetString(WebKey));
+                PlayerPrefs.SetString(WebKey, json);
+                PlayerPrefs.Save();
+            }
+            else
+            {
+                string path = FileName;
+                Directory.CreateDirectory(Application.persistentDataPath);
+                File.WriteAllText(path + ".tmp", json);
+                if (File.Exists(path)) File.Replace(path + ".tmp", path, path + ".bak");
+                else File.Move(path + ".tmp", path);
+            }
             lastJson = json;
+            SaveIndicator.Show();
         }
-        catch (Exception e) { Debug.LogError("Gagal menyimpan desa: " + e.Message); }
+        catch (Exception e)
+        {
+            SaveIndicator.Show(false);
+            Debug.LogError("Gagal menyimpan desa: " + e.Message);
+        }
     }
 }

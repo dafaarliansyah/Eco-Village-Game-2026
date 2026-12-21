@@ -115,7 +115,26 @@ public class SceneMenu : MonoBehaviour
         volume.transform.Find("Background").GetComponent<Image>().color = Ink;
         volume.fillRect.GetComponent<Image>().color = Gold;
         volume.handleRect.GetComponent<Image>().color = Cream;
-        StyleButton(back.transform, "Kembali", -364);
+        StyleButton(back.transform, "Kembali", -374);
+        var screen = Object.Instantiate(back, card, false);
+        screen.name = "Fullscreen Button";
+        Place(screen.transform, -270, 450, 84);
+        var toggle = screen.GetComponent<Button>();
+        toggle.onClick = new Button.ButtonClickedEvent();
+        void RefreshDisplay()
+        {
+            string state = GameSettings.Fullscreen ? "Aktif" : "Nonaktif";
+            Caption(screen.transform.Find("Label"), "Layar penuh   " + state, 0, 34, Cream, 420);
+        }
+        RefreshDisplay();
+        if (GameSettings.IsBrowser)
+            screen.AddComponent<BrowserFullscreen>().Bind(screen.transform.Find("Label").GetComponent<Text>());
+        else
+            toggle.onClick.AddListener(() =>
+            {
+                GameSettings.SetFullscreen(!GameSettings.Fullscreen);
+                RefreshDisplay();
+            });
         GameSettings.Bind(volume, label);
     }
 
@@ -138,6 +157,7 @@ public class SceneMenu : MonoBehaviour
             return;
         }
 
+        if (GameSettings.IsBrowser && Screen.fullScreen) return;
         if (settingsPanel.activeSelf)
         {
             CloseSettings();
@@ -156,6 +176,7 @@ public class SceneMenu : MonoBehaviour
 
     public void ToggleMenu()
     {
+        if (VillageFade.Busy) return;
         if (FindObjectOfType<VillageDialogue>()?.Talking == true) return;
         bool shouldOpen = !menuPanel.activeSelf;
         menuButton.SetActive(!shouldOpen);
@@ -189,6 +210,6 @@ public class SceneMenu : MonoBehaviour
     {
         Time.timeScale = 1f;
         AudioListener.pause = false;
-        SceneManager.LoadScene("Opening");
+        VillageFade.Load("Opening");
     }
 }

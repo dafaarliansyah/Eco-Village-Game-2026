@@ -36,6 +36,8 @@ public class ItemPickup : MonoBehaviour
         VillageAudio.Play(VillageAudio.Cue.Pick);
         if (isWaste)
         {
+            if (VillageAmbience.Current)
+                VillageAmbience.Current.Collect(GetComponentInChildren<SpriteRenderer>().bounds.center);
             inventory.HideCollectedWaste(this);
         }
         else if (destroyOnPickup)

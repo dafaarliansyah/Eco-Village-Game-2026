@@ -28,6 +28,11 @@ public class OpeningMenu : MonoBehaviour
 
     private void Awake()
     {
+        if (GameSettings.IsBrowser)
+        {
+            var exit = newButton.transform.parent.Find("Exit Button");
+            if (exit) exit.gameObject.SetActive(false);
+        }
         SceneMenu.SetupSettings(settingsPanel, volumeSlider, closeSettingsButton);
         if (menuFont)
             foreach (var label in GetComponentsInChildren<Text>(true)) label.font = menuFont;
@@ -51,7 +56,7 @@ public class OpeningMenu : MonoBehaviour
             return;
         }
         playingStory = true;
-        SceneManager.LoadScene("Scene1");
+        VillageFade.Load("Scene1");
     }
 
     void CancelNew()
@@ -63,7 +68,7 @@ public class OpeningMenu : MonoBehaviour
 
     private void Update()
     {
-        if (playingStory) return;
+        if (playingStory || (GameSettings.IsBrowser && Screen.fullScreen)) return;
         if (confirmation.activeSelf && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             CancelNew();
@@ -250,6 +255,7 @@ public class OpeningMenu : MonoBehaviour
 
     public void ExitGame()
     {
+        if (GameSettings.IsBrowser) return;
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #else
