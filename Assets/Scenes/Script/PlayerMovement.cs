@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -6,8 +5,6 @@ public class PlayerMovement : MonoBehaviour
 {
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] private Transform jumpVisual;
-    [SerializeField] private float jumpHeight = 0.5f;
-    [SerializeField, Min(0.01f)] private float jumpDuration = 0.35f;
     [SerializeField, Min(0.1f)] private float interactionRadius = 1.25f;
 
     private Rigidbody2D rb;
@@ -19,7 +16,6 @@ public class PlayerMovement : MonoBehaviour
     private Sprite handFrame;
     private Vector3 grip;
     private Vector2 moveInput;
-    private bool isJumping;
     private bool pickingUp;
     private Collider2D pickupTarget;
     private SortingStation station;
@@ -28,8 +24,8 @@ public class PlayerMovement : MonoBehaviour
     public TreeMission Trees { get; private set; }
     public VillageDialogue Dialogue { get; private set; }
     public bool Talking => Dialogue && Dialogue.Talking;
-    public bool CanInteract => !VillageFade.Busy && !Talking && !isJumping && !pickingUp && Time.timeScale > 0;
-    public bool NearSortingStation => !pickingUp && !isJumping && Time.timeScale > 0f &&
+    public bool CanInteract => !VillageFade.Busy && !Talking && !pickingUp && Time.timeScale > 0;
+    public bool NearSortingStation => (!Trees || !Trees.SortingCompleted) && !pickingUp && Time.timeScale > 0f &&
         station != null && station.InRange(transform.position, interactionRadius);
 
     private void Awake()
@@ -118,7 +114,7 @@ public class PlayerMovement : MonoBehaviour
     {
         float distance = Vector2.Distance(previousFoot, rb.position);
         previousFoot = rb.position;
-        if (isJumping || pickingUp || Talking || moveInput.sqrMagnitude < .01f || distance > .5f)
+        if (pickingUp || Talking || moveInput.sqrMagnitude < .01f || distance > .5f)
             walked = 0;
         else
         {
@@ -150,17 +146,16 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    // The existing PlayerInput action named Jump is bound to Space.
     public void OnJump(InputValue value)
     {
-        if (value.isPressed && CanInteract)
-        {
-            StartCoroutine(Jump());
-        }
+        if (value.isPressed && Dialogue && !VillageFade.Busy && Time.timeScale > 0f)
+            Dialogue.RevealLine();
     }
 
     public void OnInteract(InputValue value)
     {
-        if (VillageFade.Busy || !value.isPressed || !inventory || pickingUp || isJumping || Time.timeScale <= 0f)
+        if (VillageFade.Busy || !value.isPressed || !inventory || pickingUp || Time.timeScale <= 0f)
         {
             return;
         }
@@ -212,7 +207,7 @@ public class PlayerMovement : MonoBehaviour
         if (!target || !target.isActiveAndEnabled) return false;
         var item = target.GetComponentInParent<ItemPickup>();
         Vector2 origin = transform.position;
-        return item && item.isActiveAndEnabled &&
+        return item && item.CanPickUp(inventory) &&
                Vector2.Distance(origin, target.ClosestPoint(origin)) <= interactionRadius;
     }
 
@@ -277,7 +272,7 @@ public class PlayerMovement : MonoBehaviour
         foreach (var candidate in nearby)
         {
             var item = candidate.GetComponentInParent<ItemPickup>();
-            if (!item || !item.isActiveAndEnabled) continue;
+            if (!item || !item.CanPickUp(inventory)) continue;
             float distance = ((Vector2)candidate.bounds.center - origin).sqrMagnitude;
             if (nearest && Mathf.Approximately(distance, best))
             {
@@ -290,19 +285,4 @@ public class PlayerMovement : MonoBehaviour
         return nearest;
     }
 
-    private IEnumerator Jump()
-    {
-        isJumping = true;
-        Vector3 startPosition = jumpVisual.localPosition;
-
-        for (float elapsed = 0f; elapsed < jumpDuration; elapsed += Time.deltaTime)
-        {
-            float progress = elapsed / jumpDuration;
-            jumpVisual.localPosition = startPosition + Vector3.up * (Mathf.Sin(progress * Mathf.PI) * jumpHeight);
-            yield return null;
-        }
-
-        jumpVisual.localPosition = startPosition;
-        isJumping = false;
-    }
 }

@@ -133,6 +133,12 @@ public sealed class VillageSave : MonoBehaviour
 
     void Restore()
     {
+        // Earlier versions respawned rubbish after sorting. Preserve seeds and story progress.
+        if (State.sorted || State.completed)
+        {
+            State.items.RemoveAll(item => item.waste);
+            if (!State.items.Exists(item => item.id == State.held)) State.held = null;
+        }
         MigrateWaste("Sisa makanan", "Tisu bekas", WasteCategory.Residu);
         foreach (var pickup in State.pickups)
             if (pickup.key == "Sampah - Sisa makanan") pickup.key = "Sampah - Tisu bekas";
@@ -185,9 +191,9 @@ public sealed class VillageSave : MonoBehaviour
                 if (record != null) p.gameObject.SetActive(record.visible);
                 continue;
             }
-            if (bag.Waste.ContainsKey(p.ItemId))
+            if (State.sorted || State.completed || bag.Waste.ContainsKey(p.ItemId))
             {
-                bag.HideCollectedWaste(p);
+                p.gameObject.SetActive(false);
                 continue;
             }
             if (!p.gameObject.activeSelf) continue;

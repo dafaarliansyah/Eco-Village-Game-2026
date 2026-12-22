@@ -69,10 +69,6 @@ public sealed class SortingStation
                 SceneManager.SetActiveScene(village);
                 foreach (var root in roots)
                     if (root) root.SetActive(true);
-                if (miniGame == "PilahSampah")
-                    foreach (var root in roots)
-                        if (root && root.TryGetComponent<Inventory>(out var inventory))
-                            inventory.RespawnSortedWaste();
                 if (save) save.EndRound();
                 if (story) story.RoundReturned(previous);
             }

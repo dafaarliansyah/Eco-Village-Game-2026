@@ -133,7 +133,7 @@ public class InventoryMenu : MonoBehaviour
         }
         Row("WASD / Panah", "Berjalan", 205);
         Row("E", "Ambil, bicara, lanjut dialog", 110);
-        Row("Spasi", "Melompat", 15);
+        Row("Spasi", "Percepat teks dialog", 15);
         Row("Inventory", "Klik item untuk memegangnya", -80);
         Row("Esc", "Buka menu jeda", -175);
         var start = Box(card.transform, "Mulai", 0, -295, 448, 92, Ink);

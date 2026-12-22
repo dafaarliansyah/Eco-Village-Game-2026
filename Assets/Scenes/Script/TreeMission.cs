@@ -13,7 +13,7 @@ public class TreeMission : MonoBehaviour
     public GameObject riverWaste, bloom;
     public ItemPickup[] villageWaste;
 
-    void Awake() => ApplyEnvironment();
+    bool visualsPending = true;
 
     public void UnlockAfterSorting()
     {
@@ -23,6 +23,17 @@ public class TreeMission : MonoBehaviour
 
     void ApplyEnvironment()
     {
+        visualsPending = true;
+        if ((SortingCompleted || Completed) && villageWaste != null)
+            foreach (var pickup in villageWaste)
+                if (pickup) pickup.gameObject.SetActive(false);
+    }
+
+    // Apply the restored state once before rendering, after all Start callbacks.
+    void LateUpdate()
+    {
+        if (!visualsPending) return;
+        visualsPending = false;
         if (grownTrees) grownTrees.SetActive(Completed);
         if (riverWaste) riverWaste.SetActive(!SortingCompleted);
         if (bloom) bloom.SetActive(Completed);
@@ -32,10 +43,8 @@ public class TreeMission : MonoBehaviour
         if (ground) ground.color = tint;
         if (trees) trees.color = tint;
         if (shrubs) shrubs.color = tint;
-        if (Completed && villageWaste != null)
-            foreach (var pickup in villageWaste)
-                if (pickup) pickup.gameObject.SetActive(false);
     }
+
     public bool Received { get; private set; }
     public bool Completed { get; private set; }
     public bool NearFarmer => Vector2.Distance(transform.position, farmer.position) < 2.8f;

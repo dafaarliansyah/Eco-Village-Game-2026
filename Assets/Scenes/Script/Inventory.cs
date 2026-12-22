@@ -7,28 +7,7 @@ public class Inventory : MonoBehaviour
     private readonly Dictionary<string, Sprite> itemSprites = new();
     private readonly Dictionary<string, WasteCategory> waste = new();
     public const int RequiredWaste = 10;
-    public int SortingMinimum => TryGetComponent<TreeMission>(out var mission) && mission.Completed ? 1 : RequiredWaste;
-    private readonly List<ItemPickup> collectedWaste = new();
-
-    public void HideCollectedWaste(ItemPickup pickup)
-    {
-        if (!collectedWaste.Contains(pickup)) collectedWaste.Add(pickup);
-        pickup.gameObject.SetActive(false);
-    }
-
-    public void RespawnSortedWaste()
-    {
-        if (WasteCount != 0 || collectedWaste.Count == 0) return;
-        var mission = GetComponent<TreeMission>();
-        if (mission && mission.Completed) return;
-        int remaining = 0;
-        if (mission && mission.villageWaste != null)
-            foreach (var pickup in mission.villageWaste)
-                if (pickup && pickup.gameObject.activeSelf) remaining++;
-        int count = Mathf.Clamp(RequiredWaste - remaining, 0, collectedWaste.Count);
-        if (count > 0) WasteRespawn.Place(collectedWaste.GetRange(0, count), GetComponent<BoxCollider2D>());
-        collectedWaste.RemoveAll(pickup => !pickup || pickup.gameObject.activeSelf);
-    }
+    public int SortingMinimum => RequiredWaste;
     public int WasteCount { get; private set; }
     public IReadOnlyDictionary<string, WasteCategory> Waste => waste;
 

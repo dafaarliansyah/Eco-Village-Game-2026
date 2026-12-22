@@ -78,7 +78,8 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
     System.Action onFinish;
     public bool ShowingControls { get; private set; }
     public bool Talking => lines != null || ShowingControls;
-    public bool CanSort => briefed || trees.SortingCompleted;
+    public bool CanCollectWaste => started && !trees.SortingCompleted && !trees.Completed;
+    public bool CanSort => briefed && !trees.SortingCompleted;
 
     void Awake()
     {
@@ -92,9 +93,13 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         bag = GetComponent<Inventory>();
         trees = GetComponent<TreeMission>();
         farmer = trees.farmer.GetComponent<SpriteRenderer>();
+        panel.SetActive(false);
+    }
+
+    void Start()
+    {
         if (trees.ground)
             trees.ground.gameObject.AddComponent<VillageAmbience>().Setup(this, trees);
-        panel.SetActive(false);
     }
 
     void PrepareVoice(Voice voice, string character, float frequency, float overtone, float decay, float texture)
@@ -279,7 +284,7 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         if (!portrait.sprite) portrait.sprite = player ? sam : partner.sprite;
         typingStarted = Time.unscaledTime;
         body.supportRichText = true;
-        hint.text = "[E]  Tampilkan";
+        hint.text = "[Spasi]  Percepat";
         Reveal(1);
     }
 
@@ -351,6 +356,12 @@ Sampai jumpa, Sam. Hati-hati di jalan!";
         ShowingControls = false;
         MissionNotice?.Invoke("Petualangan dimulai", Objective);
         GetComponent<VillageSave>()?.Save();
+    }
+
+    public void RevealLine()
+    {
+        if (lines != null && visible < fullLine.Length)
+            Reveal(fullLine.Length, true);
     }
 
     public void Advance()

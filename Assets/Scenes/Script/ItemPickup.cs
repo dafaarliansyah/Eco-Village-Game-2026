@@ -21,11 +21,17 @@ public class ItemPickup : MonoBehaviour
         pickup.isTrigger = true;
     }
 
+    public bool CanPickUp(Inventory inventory)
+    {
+        if (!isActiveAndEnabled || !inventory) return false;
+        if (!isWaste) return true;
+        return inventory.TryGetComponent<VillageDialogue>(out var story) && story.CanCollectWaste;
+    }
+
     public bool TryPickup(Inventory inventory)
     {
-        if (!isActiveAndEnabled) return false;
+        if (!CanPickUp(inventory)) return false;
         Sprite sprite = GetComponentInChildren<SpriteRenderer>()?.sprite;
-        if (!inventory) return false;
         bool added = isWaste ? inventory.AddWaste(itemId, amount, sprite, category)
                              : inventory.AddItem(itemId, amount, sprite);
         if (!added)
@@ -38,7 +44,7 @@ public class ItemPickup : MonoBehaviour
         {
             if (VillageAmbience.Current)
                 VillageAmbience.Current.Collect(GetComponentInChildren<SpriteRenderer>().bounds.center);
-            inventory.HideCollectedWaste(this);
+            gameObject.SetActive(false);
         }
         else if (destroyOnPickup)
         {
